@@ -54,6 +54,10 @@ static void usage(void)
     (void)puts("A realtime houseplant you actually have to look after.");
     (void)puts("Runs standalone, or embedded in kilix-land.");
     (void)puts("");
+    (void)puts("Environment: PLEB_PLANT_CONFIG_HOME (save directory),");
+    (void)puts("PLEB_PLANT_ASSETS (asset root), PLEB_PLANT_SKIP_TITLE=1");
+    (void)puts("(open straight onto the plant).");
+    (void)puts("");
     (void)puts("  --calendar-test  date arithmetic, the season window and the");
     (void)puts("                   local-hour rules; output is independent of TZ");
     (void)puts("  --time-test      the gap matrix: every clock the policy survives");
@@ -815,7 +819,10 @@ static int cmd_shot(int extra, char **args)
         };
         size_t which;
 
-        (void)pg_graphics_set_scene(&app.graphics, "bright-corner");
+        /* The sunny sill: its surface is low enough that a mature plant
+         * keeps its whole canopy in frame (bright-corner's high shelf crops
+         * the tallest sprites; see the known gaps in CHANGELOG). */
+        (void)pg_graphics_set_scene(&app.graphics, "sunny-sill");
         for (which = 0u; which < sizeof UI / sizeof UI[0]; ++which) {
             char path[1200];
             const uint8_t *rgba;
@@ -824,6 +831,10 @@ static int cmd_shot(int extra, char **args)
 
             pg_init(&app.state, 20260811u);
             app.state.anchor.last_wall_s = INT64_C(1813244400);
+            /* Planted 40 days earlier, so the nameplate reads like a real
+             * plant's and not like days since 1970. */
+            app.state.first_run_wall_s = app.state.anchor.last_wall_s -
+                                         INT64_C(40) * 86400;
             app.state.plants[0].species_id = (uint8_t)PG_SPECIES_PEACE_LILY;
             app.state.plants[0].growth_stage = 2u;
             (void)snprintf(app.state.plants[0].name,

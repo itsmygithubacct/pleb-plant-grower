@@ -1,4 +1,4 @@
-.TH PLEB-PLANT-GROWER 6 "2026-08-10" "0.1.0" "Games"
+.TH PLEB-PLANT-GROWER 6 "2026-12-01" "0.2.0" "Games"
 .SH NAME
 pleb-plant-grower \- a realtime houseplant you actually have to look after
 .SH SYNOPSIS
@@ -10,6 +10,35 @@ week and a week of care, or neglect, has happened when you return.
 .PP
 Runs standalone in a terminal, or embedded in kilix-land. In standalone the
 backdrop scene may be swapped or disabled.
+.PP
+There are two modes. In
+.I Tend your plant
+one houseplant lives on the real clock. In
+.I The Greenhouse
+eight short commissions run on a fast virtual clock, each with a goal, a
+score and up to three stars; each star opens the next. Left alone on the
+title screen, the game plays a commission by itself.
+.SH CONTROLS
+.TP
+.B c l w f m r p t o d s b
+Check the soil, lift the pot, water thoroughly, feed, mist, rotate, wipe the
+leaves, trim, repot, empty the saucer, lift out of or return to the sleeve,
+read the label.
+.TP
+.B Tab
+The full action list, with what each verb does and whether it is wise now.
+.TP
+.B k j h
+Calendar, journal, help.
+.TP
+.BR Esc ", " q
+Pause: resume, settings, help, give up or start again (in the Greenhouse),
+back to the title.
+.TP
+.BR arrows ", " Enter ", " Space ", " PgUp ", " PgDn
+Move, confirm, scroll.
+.PP
+The mouse works everywhere: hover, click and the wheel.
 .SH OPTIONS
 .TP
 .B \-\-version
@@ -53,6 +82,35 @@ semantic case is either refused or decodes to a record that re-encodes to
 itself \(em and neither outcome ever changes the plant it was handed.
 .I dir
 must be an absolute path; it is written into and then emptied.
+.TP
+.BI \-\-shot " dir"
+Render every screen, state and interface view to PPM files in
+.IR dir ,
+headless.
+.SH ENVIRONMENT
+.TP
+.B PLEB_PLANT_CONFIG_HOME
+An absolute directory for the saves, settings and records, instead of the
+user data directory.
+.TP
+.B PLEB_PLANT_ASSETS
+Where to find the assets, if not beside the binary.
+.TP
+.B PLEB_PLANT_SKIP_TITLE
+Set to
+.B 1
+to open straight onto the plant screen.
+.SH FILES
+.TP
+.I plant-a.state ", " plant-b.state
+The plant, as an A/B generation pair.
+.TP
+.I settings.state
+Volumes and display settings.
+.TP
+.I profile.state
+Records, best scores and stars, and the newer settings. A damaged one is
+replaced with defaults.
 .SH EXIT STATUS
 .TP
 .B 0

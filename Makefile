@@ -96,7 +96,7 @@ ORIG_SELF     := ^Makefile:[0-9]+:ORIG_[A-Z_]+ +:=
         test-content \
         generated-check test-assets test-backgrounds test-art-review check-art-review-strict test-save \
         embed-guard check-release-tree originality art sfx check-sfx sanitize \
-        test-clang test-shared install uninstall release-gate dist clean
+        test-clang test-shared install uninstall release-gate dist clean screenshots
 
 # The SFX bank and the three procedural atlases are build products (see
 # .gitignore). A fresh clone has neither, so `make` generates them: without
@@ -313,6 +313,10 @@ art-check:
 
 sfx:
 	$(PYTHON) tools/gen_sfx.py --out assets/sfx --manifest docs/audio-provenance.json
+
+# The README's pictures, rendered by the game itself through --shot.
+screenshots: $(BIN)
+	$(PYTHON) tools/screenshots.py --binary ./$(BIN) --out docs/screenshots
 
 check-sfx:
 	$(PYTHON) tools/gen_sfx.py --check --out assets/sfx --manifest docs/audio-provenance.json

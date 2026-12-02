@@ -4,7 +4,89 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
+## 0.2.0 — 2026-12-01
+
+The overhaul: from a simulation with a screen to a game.
+
+### Added
+
+- **A title screen** with a menu, the plant you are keeping on the shelf, a
+  running star count, and an attract mode: leave it for 25 seconds and the
+  game plays a commission by itself until a key is pressed.
+- **The Greenhouse**, a second mode: eight timed commissions on a virtual
+  clock (Gentle, Brisk or Hurried), each a plant, a pot, a spot and a goal
+  (keep it alive, bring it back from collapse, a new leaf, a growth stage, a
+  first flower). Scored on how well the plant was kept, with a goal bonus,
+  a time bonus and up to three stars; each star opens the next commission.
+  It uses the same care model as the plant at home, on its own copy, so a
+  commission never touches your plant.
+- **Pause** (Esc or q) with resume, settings, help, give up, start again
+  and back to the title.
+- **Settings**: master, music and effects volume, backdrop (Auto follows the
+  plant's spot), plant faces, reduce motion and Greenhouse speed.
+- **Records**: sessions, time played, actions, waterings, feeds, leaves seen,
+  plants started, commissions played and won, and the best score and stars
+  for every commission. Kept in a new `profile.state` beside the save, which
+  is fail-soft: a damaged one is replaced with defaults and never stops the
+  game.
+- **Music**: four original chip loops, one per mood (a growing day, night,
+  dormancy, a plant in trouble), synthesized live by the vendored
+  chip-sequencer, which was linked in 0.1 but never called.
+- **Feedback**: splashes, falling soil, dust and sparkles; a camera shake on
+  heavy actions; a bloom flash; a breeze sway; a gradual dusk instead of a
+  switch at sunset; and a toast when the plant changes for better or worse.
+- **A new interface**: a toolbar of the common verbs with icons, a nameplate,
+  a readings card, a notebook with the last answer, an action list with a
+  detail pane that says whether each verb is wise right now and why, pickers
+  for moving, repotting and the water source, card-based plant and pot
+  choosers, and a help card.
+- **Mouse support** throughout: hover, click and the wheel, on every screen.
+- An autopilot (`pg_autopilot`) that plays by the care rules. It drives the
+  attract mode and proves in the tests that every commission can be won at
+  every speed without one warned action.
+- `PLEB_PLANT_SKIP_TITLE=1` starts on the plant screen, as 0.1 did.
+- `make screenshots` and `tools/screenshots.py`: the README pictures,
+  rendered by the game through `--shot`.
+- `make check-art-review-strict`, run by `make release-gate`: art may be
+  "pending" review for `make test`, but not for a release.
+- Tests: `test_greenhouse`, `test_profile`, `test_shell` (every screen
+  driven with keys and the mouse) and `test_music`. The content myth scan
+  now covers the new screens' text.
+- An interface icon sheet and a greenhouse plate, model-generated and
+  recorded in `assets/PROVENANCE.md`, pending owner review.
+
+### Changed
+
+- A first run opens the plant chooser instead of a default plant.
+- The journal and the "while you were away" screens share one layout and one
+  heading.
+- Interface text folds typographic dashes, quotes and the ellipsis to ASCII,
+  since the pixel font has no glyphs for them.
+- The mixer's sample rate is pinned, so the music generator always matches
+  it.
+- The render goldens were re-frozen (119 fixtures).
+
+### Fixed
+
+- Putting a plant back in its sleeve was refused with the reason for lifting
+  it out ("not in a sleeve-capable pot"). The two verbs now have separate
+  rules and reasons.
+- Key releases were read as keystrokes in terminals that report them, so
+  one press could act twice.
+- There was no way to quit from the keyboard except the terminal's own.
+
+### Known gaps
+
+- The bright-corner backdrop's shelf sits high on its plate, so the tallest
+  mature sprites lose the top of the canopy there. Other backdrops, and
+  Plain, show the whole plant.
+- Gamepads are not supported: the kilix game host delivers no gamepad
+  events.
+- The icon sheet and greenhouse plate await owner review, so
+  `make release-gate` stops at the strict art review until they are
+  accepted.
+
+## 0.1.0
 
 ### Added
 

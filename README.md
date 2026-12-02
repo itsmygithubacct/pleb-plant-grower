@@ -14,7 +14,30 @@ kilix-land`). The Kilix for Windows companion also lists it as a standalone game
 (`pleb-plant-grower`, alias `plant-grower`). The game's own catalog row is prepared in
 `packaging/kilix-content.json` but not registered in the catalog.
 
-![](docs/screenshot.png)
+![The title screen: a row of pots on a sunny shelf](docs/screenshots/title.png)
+
+## Two ways to play
+
+**Tend your plant.** One houseplant on the real clock. Pick a species and a
+pot, then look after it. Close the game for a week and a week of care, or
+of neglect, has happened when you come back. The journal tells you what
+happened while you were not looking.
+
+**The Greenhouse.** Eight short commissions on a fast clock: a day passes in
+a minute or less. Each hands you a plant in trouble or on the edge of
+something (a first leaf, a collapse, a pot with no hole, a radiator, a first
+flower) and a goal. You are scored on how well the plant was kept, with
+stars, and each star opens the next commission. The same care model runs
+underneath, so what you learn here works on the plant at home.
+
+| | |
+|---|---|
+| ![Tending a peace lily after watering](docs/screenshots/plant.png) | ![Every verb, with what it does and whether it is wise right now](docs/screenshots/actions.png) |
+| ![Choosing a plant](docs/screenshots/chooser.png) | ![The Greenhouse commission list](docs/screenshots/greenhouse-list.png) |
+| ![A commission in progress under glass](docs/screenshots/greenhouse.png) | ![A commission's results](docs/screenshots/results.png) |
+
+Leave the title alone for half a minute and the game plays a commission by
+itself, as an attract mode.
 
 ## Features
 
@@ -31,8 +54,13 @@ kilix-land`). The Kilix for Windows companion also lists it as a standalone game
 - **Advice that admits ambiguity.** Brown tips have four causes that look
   identical, so the game names all four and tells you how to tell them apart
   rather than picking one and being confidently wrong.
-- **A backdrop you can swap or switch off.** Disabled is a designed look, not a
-  degradation.
+- **Feedback you can see and hear.** Water splashes, soil crumbles, a new leaf
+  is announced, the plant sways in a breeze, dusk comes on gradually, and four
+  small chip-music loops follow the mood: day, night, dormancy, and trouble.
+- **Records.** Sessions, time played, waterings, leaves seen and your best
+  score and stars on every commission are kept in your data directory.
+- **A backdrop you can swap or switch off.** "Auto" follows where the plant
+  stands. Plain is a designed look, not a degradation.
 - **Runs standalone or embedded in kilix-land**, from one archive with no
   conditional compilation. See `docs/EMBEDDING.md`.
 - **Headless checks for everything**: `--time-test`, `--calendar-test`,
@@ -53,14 +81,24 @@ make
 ```
 
 `make test` runs every gate. `make release-gate` adds the sanitizers, a clang
-build and the release-tree check.
+build, the release-tree check and the strict art review. `make screenshots`
+re-renders the pictures above from the game itself.
 
 Run it in a Kitty-protocol terminal such as Kilix, kitty, Ghostty or WezTerm.
 `make install PREFIX=/usr/local` installs the binary, its assets under
 `share/pleb-plant-grower/` and the `pleb-plant-grower(6)` manual page.
-`PLEB_PLANT_CONFIG_HOME` (an absolute directory) moves the save files.
+
+| Variable | Effect |
+|---|---|
+| `PLEB_PLANT_CONFIG_HOME` | An absolute directory to keep the saves, settings and records in |
+| `PLEB_PLANT_ASSETS` | Where to find `assets/`, if not next to the binary |
+| `PLEB_PLANT_SKIP_TITLE` | Set to `1` to go straight to your plant |
 
 ## Controls
+
+Everything works with the keyboard alone, and everything can be clicked.
+The toolbar along the bottom holds the common verbs; hover one to see what
+it does.
 
 | Key | Action |
 |---|---|
@@ -75,12 +113,19 @@ Run it in a Kitty-protocol terminal such as Kilix, kitty, Ghostty or WezTerm.
 | `o` | Repot |
 | `d` | Empty the saucer |
 | `s` | Lift out of the sleeve, or put it back |
+| `b` | Read the label |
+| `Tab` | Everything you can do, with what each verb does and whether it is wise now |
 | `k` / `j` | Calendar / journal |
 | `h` | Help |
-| arrows, Enter, Esc | Navigate, confirm, back |
+| `Esc`, `q` | Pause: settings, help, back to the title |
+| arrows, Enter, Space | Navigate, confirm |
+| PgUp / PgDn, wheel | Scroll a list |
 
 Every other verb — a sip, a bottom-soak, a flush, the water source, feed
 strength, moving it, taking a cutting, treating pests — is on the action list.
+
+Settings cover master, music and effects volume, the backdrop, plant faces,
+reduced motion (no shake or sway, and fewer particles) and the Greenhouse clock speed.
 
 ## How it works
 
@@ -131,7 +176,8 @@ standard-library Python tools and regenerate byte for byte.
   [pcm-mixer](https://github.com/itsmygithubacct/pcm-mixer#readme) and
   [kilix-state](https://github.com/itsmygithubacct/kilix-state#readme).
 - [chip-sequencer](https://github.com/itsmygithubacct/chip-sequencer#readme) is
-  pinned at `third_party/chip-sequencer` and compiled into the library archive.
+  pinned at `third_party/chip-sequencer`, compiled into the library archive,
+  and plays the music.
 - [kilix-land](https://github.com/itsmygithubacct/kilix-land#readme) pins this
   repository at `third_party/pleb-plant-grower` for its conservatory.
 
@@ -149,6 +195,7 @@ content catalog. The map of every repository and how it ships is on the
 ## Provenance and licence
 
 MIT (`LICENSE`). Sound and the three procedural atlases are generated by
-stdlib-only tools in `tools/` and regenerate byte-for-byte; see
+stdlib-only tools in `tools/` and regenerate byte-for-byte; the music is
+composed in `src/pg_music.c` and synthesized live; see
 `docs/asset-sources.md` and `docs/audio-provenance.json`. The care model and
 every number in it are traced in `docs/CARE_MODEL.md`.
