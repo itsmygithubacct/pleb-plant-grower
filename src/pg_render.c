@@ -270,6 +270,61 @@ static void draw_plant_body(ki_td_soft_renderer *renderer,
 
 /* ---- the three overlay sheets ------------------------------------------- */
 
+/* The greenhouse bench replaces the room entirely when it is active and
+ * its plate loaded. */
+static bool greenhouse_on(const pg_graphics *graphics)
+{
+    return graphics != NULL && graphics->greenhouse_active &&
+           graphics->greenhouse_valid &&
+           kilix_asset_image_is_valid(&graphics->greenhouse_plate);
+}
+
+/* How far the plant composite moves to meet the surface the backdrop drew,
+ * in logical pixels. Only when a plate actually loaded: with no plate there
+ * is no scene surface to meet, and the procedural room's own PG_SURFACE_Y is
+ * already right. That also keeps a real invariant the render suite checks:
+ * two scenes with the same light and panel side and no plate must be
+ * indistinguishable. */
+static void plant_nudge(const pg_graphics *graphics, int *x, int *y)
+{
+    *x = 0;
+    *y = 0;
+    if (greenhouse_on(graphics)) {
+        *y = PG_GREENHOUSE_NUDGE_Y;
+        return;
+    }
+    if (graphics != NULL && graphics->scene < graphics->scene_count &&
+        graphics->scenes[graphics->scene].plate_loaded) {
+        *x = pg_scene_clamp_nudge(graphics->scenes[graphics->scene].nudge_x);
+        *y = pg_scene_clamp_nudge(graphics->scenes[graphics->scene].nudge_y);
+    }
+}
+
+/* ---- where the plant goes ------------------------------------------------
+ *
+ * One definition of each sprite's origin, used by the draw calls below and
+ * by pg_render_plant_extent, so the clipping test measures exactly what is
+ * drawn. Coordinates are logical stage pixels before the scene nudge. */
+static float body_x(int width)
+{
+    return (float)PG_POT_CX - (float)width * 0.5f;
+}
+
+static float body_y(int height, float droop)
+{
+    return (float)PG_POT_RIM_Y + droop - (float)height + 8.0f;
+}
+
+static float spathe_x(const ki_td_rgba8 *sprite)
+{
+    return (float)PG_POT_CX - (float)sprite->width * 0.5f + 9.0f;
+}
+
+static float spathe_y(const ki_td_rgba8 *sprite)
+{
+    return (float)PG_POT_RIM_Y - (float)sprite->height - 12.0f;
+}
+
 static bool overlay_cell(const pg_graphics *graphics, pg_overlay_atlas which,
                          unsigned column, unsigned row, ki_td_rgba8 *sprite)
 {
@@ -296,11 +351,9 @@ static bool overlay_cell(const pg_graphics *graphics, pg_overlay_atlas which,
  * fidelity and not the feature. Row 0 is the fresh sequence, row 1 the spent
  * one; the column is the bloom's own stage, which is why this sheet is not
  * indexed like a species body. */
-static bool draw_spathe(ki_td_soft_renderer *renderer,
-                        const ki_td_view *view,
-                        const pg_graphics *graphics, const pg_plant *plant)
+static bool spathe_sprite(const pg_graphics *graphics, const pg_plant *plant,
+                          ki_td_rgba8 *sprite)
 {
-    ki_td_rgba8 sprite;
     unsigned column;
     unsigned row;
 
@@ -310,15 +363,20 @@ static bool draw_spathe(ki_td_soft_renderer *renderer,
     case (uint8_t)PG_SPATHE_FADING:  column = 1u; row = 1u; break;
     default: return false;
     }
-    if (!overlay_cell(graphics, PG_OVERLAY_SPATHE, column, row, &sprite)) {
+    return overlay_cell(graphics, PG_OVERLAY_SPATHE, column, row, sprite);
+}
+
+static bool draw_spathe(ki_td_soft_renderer *renderer,
+                        const ki_td_view *view,
+                        const pg_graphics *graphics, const pg_plant *plant)
+{
+    ki_td_rgba8 sprite;
+
+    if (!spathe_sprite(graphics, plant, &sprite)) {
         return false;
     }
-    ki_td_soft_rgba_pixel_art(renderer, view,
-                              (float)PG_POT_CX - (float)sprite.width * 0.5f
-                                  + 9.0f,
-                              (float)PG_POT_RIM_Y - (float)sprite.height
-                                  - 12.0f,
-                              &sprite, 1.0f);
+    ki_td_soft_rgba_pixel_art(renderer, view, spathe_x(&sprite),
+                              spathe_y(&sprite), &sprite, 1.0f);
     return true;
 }
 
@@ -379,13 +437,9 @@ static void draw_vines(ki_td_soft_renderer *renderer, const ki_td_view *view,
  * it is called a prayer plant. That is a time-of-day pose, not a health
  * state, which is why this sheet is one row indexed by growth stage and why
  * it replaces the body rather than layering over it. */
-static bool draw_calathea_night(ki_td_soft_renderer *renderer,
-                                const ki_td_view *view,
-                                const pg_graphics *graphics,
-                                const pg_plant *plant,
-                                const pg_care_env *env)
+static bool night_sprite(const pg_graphics *graphics, const pg_plant *plant,
+                         const pg_care_env *env, ki_td_rgba8 *sprite)
 {
-    ki_td_rgba8 sprite;
     unsigned stage;
 
     if (env->is_daylight || plant->species_id != (uint8_t)PG_SPECIES_CALATHEA
@@ -394,15 +448,23 @@ static bool draw_calathea_night(ki_td_soft_renderer *renderer,
     }
     stage = plant->growth_stage < (uint8_t)PG_STAGE_COUNT
           ? plant->growth_stage : (unsigned)PG_STAGE_COUNT - 1u;
-    if (!overlay_cell(graphics, PG_OVERLAY_CALATHEA_NIGHT, stage, 0u,
-                      &sprite)) {
+    return overlay_cell(graphics, PG_OVERLAY_CALATHEA_NIGHT, stage, 0u,
+                        sprite);
+}
+
+static bool draw_calathea_night(ki_td_soft_renderer *renderer,
+                                const ki_td_view *view,
+                                const pg_graphics *graphics,
+                                const pg_plant *plant,
+                                const pg_care_env *env)
+{
+    ki_td_rgba8 sprite;
+
+    if (!night_sprite(graphics, plant, env, &sprite)) {
         return false;
     }
-    ki_td_soft_rgba_pixel_art(renderer, view,
-                              (float)PG_POT_CX - (float)sprite.width * 0.5f,
-                              (float)PG_POT_RIM_Y - (float)sprite.height
-                                  + 8.0f,
-                              &sprite, 1.0f);
+    ki_td_soft_rgba_pixel_art(renderer, view, body_x(sprite.width),
+                              body_y(sprite.height, 0.0f), &sprite, 1.0f);
     return true;
 }
 
@@ -443,8 +505,8 @@ static bool draw_plant_atlas(ki_td_soft_renderer *renderer,
     /* Posture, channel 4: the same droop the procedural plant uses, so the
      * two paths agree about what a limp plant looks like. */
     droop = droop_offset(plant);
-    x = (float)PG_POT_CX - (float)cell.width * 0.5f;
-    y = (float)PG_POT_RIM_Y + droop - (float)cell.height + 8.0f;
+    x = body_x((int)cell.width);
+    y = body_y((int)cell.height, droop);
 
     /* Tinted rather than plain: channel 2 interpolates between the authored
      * rows and is what makes the transition between two health states a fade
@@ -796,9 +858,7 @@ bool pg_render(ki_td_soft_renderer *renderer, const pg_state *state,
 
     /* The greenhouse bench replaces the room entirely: its own light (from
      * overhead glass, so neutral), its own surface, and no front occluder. */
-    greenhouse = graphics != NULL && graphics->greenhouse_active &&
-                 graphics->greenhouse_valid &&
-                 kilix_asset_image_is_valid(&graphics->greenhouse_plate);
+    greenhouse = greenhouse_on(graphics);
     if (!greenhouse && graphics != NULL &&
         graphics->scene < graphics->scene_count) {
         scene = &graphics->scenes[graphics->scene];
@@ -836,8 +896,8 @@ bool pg_render(ki_td_soft_renderer *renderer, const pg_state *state,
      *
      * Every plate puts its counter or shelf at a different height, and the
      * stage constants are one fixed set, so without this the pot stands sunk
-     * into the cabinetry -- by 13 logical pixels on the studio and 59 on the
-     * bright corner. The shift is applied to a COPY of the view, and only
+     * into the cabinetry -- by 13 logical pixels on the studio and up to 59
+     * on the plates before the 0.2.0 re-composition. The shift is applied to a COPY of the view, and only
      * around the plant layers: the HUD, the calendar and the backdrop keep
      * the real view, because a scene aligns the plant to itself and is not
      * allowed to move the composite around it.
@@ -854,10 +914,9 @@ bool pg_render(ki_td_soft_renderer *renderer, const pg_state *state,
          * Applying it regardless also broke a real invariant the render
          * suite checks: two scenes with the same light and panel side and no
          * plate must be indistinguishable, and they stopped being so. */
-        bool aligned = scene != NULL && scene->plate_loaded;
-        int nudge_y = aligned ? pg_scene_clamp_nudge(scene->nudge_y)
-                    : (greenhouse ? PG_GREENHOUSE_NUDGE_Y : 0);
-        int nudge_x = aligned ? pg_scene_clamp_nudge(scene->nudge_x) : 0;
+        int nudge_x;
+        int nudge_y;
+        plant_nudge(graphics, &nudge_x, &nudge_y);
 
         plant_view.offset_x += (int)((float)nudge_x * view.scale);
         plant_view.offset_y += (int)((float)nudge_y * view.scale);
@@ -938,5 +997,96 @@ bool pg_render(ki_td_soft_renderer *renderer, const pg_state *state,
         result->view = view;
         pg_damage_publish(&damage, result);
     }
+    return true;
+}
+
+/* ---- the plant's drawn extent ------------------------------------------ */
+
+/* Grow `out` by the opaque pixels of `sprite` drawn at (x, y). */
+static void extent_add(const ki_td_rgba8 *sprite, float x, float y,
+                       pg_rect *out, bool *any)
+{
+    int row;
+    int x0 = sprite->width, y0 = sprite->height, x1 = -1, y1 = -1;
+
+    for (row = 0; row < sprite->height; ++row) {
+        const uint8_t *line = sprite->pixels + (size_t)row * sprite->stride;
+        int column;
+        for (column = 0; column < sprite->width; ++column) {
+            if (line[(size_t)column * 4u + 3u] == 0u) continue;
+            if (column < x0) x0 = column;
+            if (column > x1) x1 = column;
+            if (row < y0) y0 = row;
+            if (row > y1) y1 = row;
+        }
+    }
+    if (x1 < 0) return;
+    {
+        int left = (int)floorf(x) + x0;
+        int top = (int)floorf(y) + y0;
+        int right = (int)floorf(x) + x1 + 1;
+        int bottom = (int)floorf(y) + y1 + 1;
+        if (!*any) {
+            out->x0 = left; out->y0 = top; out->x1 = right; out->y1 = bottom;
+            *any = true;
+            return;
+        }
+        if (left < out->x0) out->x0 = left;
+        if (top < out->y0) out->y0 = top;
+        if (right > out->x1) out->x1 = right;
+        if (bottom > out->y1) out->y1 = bottom;
+    }
+}
+
+bool pg_render_plant_extent(const pg_state *state,
+                            const pg_graphics *graphics,
+                            uint8_t plant_index, pg_rect *out)
+{
+    const pg_plant *plant;
+    pg_care_env env;
+    ki_td_rgba8 sprite;
+    bool any = false;
+    int nudge_x;
+    int nudge_y;
+
+    if (state == NULL || graphics == NULL || out == NULL ||
+        plant_index >= state->plant_count || plant_index >= PG_PLANT_MAX) {
+        return false;
+    }
+    plant = &state->plants[plant_index];
+    env = pg_sim_env_now(state, plant_index);
+    if (night_sprite(graphics, plant, &env, &sprite)) {
+        extent_add(&sprite, body_x(sprite.width), body_y(sprite.height, 0.0f),
+                   out, &any);
+    } else {
+        kilix_asset_region cell;
+        uint8_t stage;
+        uint8_t health;
+        if (plant->species_id >= (uint8_t)PG_SPECIES_COUNT ||
+            !graphics->plant_atlas_valid[plant->species_id]) {
+            return false;
+        }
+        stage = plant->growth_stage < (uint8_t)PG_STAGE_COUNT
+              ? plant->growth_stage : (uint8_t)(PG_STAGE_COUNT - 1);
+        health = pg_plant_health(plant);
+        if (health >= (uint8_t)PG_HEALTH_COUNT) {
+            health = (uint8_t)PG_HEALTH_COUNT - 1u;
+        }
+        cell = kilix_asset_atlas_cell(&graphics->plant_grid[plant->species_id],
+                                      stage, health);
+        if (!kilix_asset_region_is_valid(&cell)) return false;
+        sprite = ki_td_rgba8_make(cell.pixels, (int)cell.width,
+                                  (int)cell.height);
+        sprite.stride = cell.stride;
+        extent_add(&sprite, body_x(sprite.width),
+                   body_y(sprite.height, droop_offset(plant)), out, &any);
+    }
+    if (spathe_sprite(graphics, plant, &sprite)) {
+        extent_add(&sprite, spathe_x(&sprite), spathe_y(&sprite), out, &any);
+    }
+    if (!any) return false;
+    plant_nudge(graphics, &nudge_x, &nudge_y);
+    out->x0 += nudge_x; out->x1 += nudge_x;
+    out->y0 += nudge_y; out->y1 += nudge_y;
     return true;
 }

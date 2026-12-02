@@ -88,10 +88,10 @@
     },
     {
       "path": "backgrounds/bright-corner/bright-corner.png",
-      "sha256": "73345710552e2c9066ae59084d559a5badb18d4c97242c539cc546c585d95f90",
-      "verdict": "accept",
-      "reviewed": "2026-08-12",
-      "note": "accepted by the owner after the scene was rendered in game through --shot against the real asset root -- a light corner of a room. Centre-fit to exactly 1920x1080 by prepare_plate.py, which is the only door a backdrop enters through"
+      "sha256": "c40f0049dad1302af7c16617aeeafd522c786435e8ecb857de3e94c720e43c17",
+      "verdict": "pending",
+      "reviewed": "2026-12-01",
+      "note": "the light corner of a room, re-composed on 2026-12-01 with the counter lowered from 0.70 to 0.80 of the height. The old shelf lifted the plant until the canopy went off the top of the frame at every stage. The same room, wall, hook, towel, books and cloth; the towel and the cord run off the top edge as before. Edited by the image tool from the accepted plate, reviewed by the agent: no text, no plants, no floating items. Centre-fit to exactly 1920x1080 by prepare_plate.py. PENDING the owner's review"
     },
     {
       "path": "backgrounds/study-desk/study-desk.png",
@@ -109,10 +109,10 @@
     },
     {
       "path": "backgrounds/kitchen-shelf/kitchen-shelf.png",
-      "sha256": "bee3a9ae3846337c2da38519feb027aae853f010f2894d61455e38c602ad71a6",
-      "verdict": "accept",
-      "reviewed": "2026-08-12",
-      "note": "accepted by the owner after the scene was rendered in game through --shot against the real asset root -- a kitchen shelf. Centre-fit to exactly 1920x1080 by prepare_plate.py, which is the only door a backdrop enters through"
+      "sha256": "c21c46fe55901e4de8e777d28f568d52203773c2eab332178f24b0db80f0f79f",
+      "verdict": "pending",
+      "reviewed": "2026-12-01",
+      "note": "the kitchen shelf, re-composed on 2026-12-01 with the counter lowered from 0.70 to 0.80 of the height, because the old counter lifted the tallest plants a few pixels off the top of the frame. The same panelling, window, hooks, shelves and crockery, moved down with the counter. Edited by the image tool from the accepted plate, reviewed by the agent: no text, no plants. Centre-fit to exactly 1920x1080 by prepare_plate.py. PENDING the owner's review"
     },
     {
       "path": "backgrounds/steamy-bath/steamy-bath.png",

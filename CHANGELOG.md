@@ -55,7 +55,8 @@ The overhaul: from a simulation with a screen to a game.
 - `make check-art-review-strict`, run by `make release-gate`: art may be
   "pending" review for `make test`, but not for a release.
 - Tests: `test_greenhouse`, `test_profile`, `test_shell` (every screen
-  driven with keys and the mouse), `test_music` and `test_pad`. The content myth scan
+  driven with keys and the mouse), `test_music`, `test_pad` and
+  `test_plant_clip`. The content myth scan
   now covers the new screens' text.
 - An interface icon sheet and a greenhouse plate, model-generated and
   recorded in `assets/PROVENANCE.md`, pending owner review.
@@ -79,15 +80,24 @@ The overhaul: from a simulation with a screen to a game.
 - Key releases were read as keystrokes in terminals that report them, so
   one press could act twice.
 - There was no way to quit from the keyboard except the terminal's own.
+- The bright-corner and kitchen-shelf backdrops cut off the top of the
+  plant. Both plates drew their counter 0.70 of the way down, and the plant
+  is lifted to stand on it. On bright-corner the canopy went 23 pixels off
+  the top of the frame at every growth stage; on kitchen-shelf the tallest
+  sprites lost up to 7. Both plates were re-composed with the counter at
+  0.80, in the same room and style, and their nudges were re-measured. The
+  highest plant pixel on any backdrop is now at least 18 pixels inside the
+  frame. `tests/test_plant_clip.c` walks every backdrop, species, stage and
+  health row, by day and night and through every spathe state (2688
+  placements), and fails if any sprite pixel leaves the stage. It measures
+  through `pg_render_plant_extent`, which shares its placement code with
+  the draw calls.
 
 ### Known gaps
 
-- The bright-corner backdrop's shelf sits high on its plate, so the tallest
-  mature sprites lose the top of the canopy there. Other backdrops, and
-  Plain, show the whole plant.
-- The icon sheet and greenhouse plate await owner review, so
-  `make release-gate` stops at the strict art review until they are
-  accepted.
+- The icon sheet, the greenhouse plate and the two re-composed backdrops
+  await owner review, so `make release-gate` stops at the strict art review
+  until they are accepted.
 
 ## 0.1.0
 

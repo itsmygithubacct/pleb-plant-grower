@@ -74,12 +74,26 @@ carries its sha256 and a verdict.
 | `atlases/spathe.png` | `source/spathe-chroma.png` | 0.1 |
 | `atlases/vines.png` | `source/vines-chroma.png` | 0.1 |
 | `bitmaps/title.png` | `source/title-chroma.png` | 0.1 (first shown on screen in 0.2) |
-| `backgrounds/<scene>/<scene>.png`, six scenes | `source/background-<scene>.png` | 0.1 |
+| `backgrounds/<scene>/<scene>.png`, six scenes | `source/background-<scene>.png` | 0.1 (bright-corner and kitchen-shelf re-composed in 0.2, pending) |
 | `backgrounds/<scene>/<scene>-front.png`, three scenes | `source/<scene>-front-chroma.png` | 0.1 |
 | `atlases/icons.png`: interface emblems (stars, lock, sun, moon and others) | `source/icons-chroma.png` | 0.2, pending |
 | `backgrounds/greenhouse/greenhouse.png`: the Greenhouse-mode bench | `source/background-greenhouse.png` | 0.2, pending |
 
 ### Edits made after generation
+
+- **Two plates re-composed (0.2).** The bright-corner and kitchen-shelf
+  plates put their counter 0.70 of the way down the frame. The plant stands
+  on the counter, so that lifted it until the top of the canopy left the
+  screen: on bright-corner at every growth stage, on kitchen-shelf for the
+  tallest sprites. Both were edited with the built-in image generation tool,
+  with the accepted plate as the input image. The counter, and everything on
+  it, moved down to 0.80 of the height, and the wall was extended above.
+  Bright-corner took a second edit to hang its towel and cord from the top
+  edge again. The masters were replaced in place and the plates rebuilt with
+  `prepare_plate.py`. The new composition line and a revision note are
+  recorded in `prompts.json`. The scene nudges in `pg_graphics.c` were
+  re-measured from the new plates. `tests/test_plant_clip.c` now fails if
+  any backdrop cuts off any plant sprite.
 
 - **Prompt wording.** Many 0.1 prompts asked for colours that were "never"
   one particular word for glowing signage colours. That word is reserved by

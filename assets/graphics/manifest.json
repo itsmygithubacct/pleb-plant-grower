@@ -261,7 +261,7 @@
       "width": 1920,
       "height": 1080,
       "alpha_required": false,
-      "sha256": "73345710552e2c9066ae59084d559a5badb18d4c97242c539cc546c585d95f90",
+      "sha256": "c40f0049dad1302af7c16617aeeafd522c786435e8ecb857de3e94c720e43c17",
       "masters": [
         "source/background-bright-corner.png"
       ]
@@ -294,7 +294,7 @@
       "width": 1920,
       "height": 1080,
       "alpha_required": false,
-      "sha256": "bee3a9ae3846337c2da38519feb027aae853f010f2894d61455e38c602ad71a6",
+      "sha256": "c21c46fe55901e4de8e777d28f568d52203773c2eab332178f24b0db80f0f79f",
       "masters": [
         "source/background-kitchen-shelf.png"
       ]

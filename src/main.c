@@ -827,10 +827,7 @@ static int cmd_shot(int extra, char **args)
         };
         size_t which;
 
-        /* The sunny sill: its surface is low enough that a mature plant
-         * keeps its whole canopy in frame (bright-corner's high shelf crops
-         * the tallest sprites; see the known gaps in CHANGELOG). */
-        (void)pg_graphics_set_scene(&app.graphics, "sunny-sill");
+        (void)pg_graphics_set_scene(&app.graphics, "bright-corner");
         for (which = 0u; which < sizeof UI / sizeof UI[0]; ++which) {
             char path[1200];
             const uint8_t *rgba;

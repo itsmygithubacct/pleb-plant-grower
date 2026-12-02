@@ -29,4 +29,13 @@ bool pg_render_fit_view(ki_td_view *view, int width, int height);
  * time-zone gate. Returns 0 when every assertion held. */
 int pg_render_run_test(uint64_t seed, const char *directory);
 
+/* The plant's drawn extent this frame, in logical stage pixels: the opaque
+ * pixels of its body (or the calathea's night pose) and of the spathe,
+ * placed exactly as pg_render places them, scene nudge included, before the
+ * transient shake and sway. False when the plant has no authored sprite.
+ * Pure and allocation-free, like pg_render. */
+bool pg_render_plant_extent(const pg_state *state,
+                            const pg_graphics *graphics,
+                            uint8_t plant_index, pg_rect *out);
+
 #endif /* PG_RENDER_H */
