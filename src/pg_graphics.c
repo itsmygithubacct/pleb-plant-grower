@@ -200,6 +200,71 @@ static void load_overlay_atlases(pg_graphics *graphics)
     }
 }
 
+/* The interface sheets and the two full-screen pictures. Same rule as every
+ * other image: exact size or nothing. */
+static const char *const PG_SHEET_FILES[PG_SHEET_COUNT] = { "tools", "icons" };
+#define PG_SHEET_CELL 64u
+#define PG_TITLE_WIDTH 1672u
+#define PG_TITLE_HEIGHT 941u
+
+static bool load_one(pg_graphics *graphics, const char *relative,
+                     kilix_asset_image *image)
+{
+    char resolved[512];
+
+    kilix_asset_image_clear(image);
+    if (!kilix_asset_path_is_safe(relative) ||
+        kilix_asset_resolve(&graphics->locator, relative, resolved,
+                            sizeof resolved) != KILIX_ASSET_OK) {
+        return false;
+    }
+    return kilix_asset_image_load_png(image, resolved, &graphics->limits)
+           == KILIX_ASSET_OK;
+}
+
+static void load_interface(pg_graphics *graphics)
+{
+    size_t index;
+
+    for (index = 0u; index < (size_t)PG_SHEET_COUNT; ++index) {
+        char relative[128];
+        kilix_asset_image *image = &graphics->sheet_atlas[index];
+        int written = snprintf(relative, sizeof relative,
+                               "graphics/atlases/%s.png",
+                               PG_SHEET_FILES[index]);
+        graphics->sheet_valid[index] = false;
+        if (written <= 0 || (size_t)written >= sizeof relative ||
+            !load_one(graphics, relative, image)) {
+            continue;
+        }
+        if (image->width != 4u * PG_SHEET_CELL ||
+            image->height != 4u * PG_SHEET_CELL ||
+            !kilix_asset_atlas_init_grid(&graphics->sheet_grid[index], image,
+                                         4u, 4u)) {
+            kilix_asset_image_clear(image);
+            continue;
+        }
+        graphics->sheet_valid[index] = true;
+    }
+    graphics->title_valid = load_one(graphics, "graphics/bitmaps/title.png",
+                                     &graphics->title_image);
+    if (graphics->title_valid &&
+        (graphics->title_image.width != PG_TITLE_WIDTH ||
+         graphics->title_image.height != PG_TITLE_HEIGHT)) {
+        kilix_asset_image_clear(&graphics->title_image);
+        graphics->title_valid = false;
+    }
+    graphics->greenhouse_valid = load_one(
+        graphics, "graphics/backgrounds/greenhouse/greenhouse.png",
+        &graphics->greenhouse_plate);
+    if (graphics->greenhouse_valid &&
+        (graphics->greenhouse_plate.width != PG_PLATE_WIDTH ||
+         graphics->greenhouse_plate.height != PG_PLATE_HEIGHT)) {
+        kilix_asset_image_clear(&graphics->greenhouse_plate);
+        graphics->greenhouse_valid = false;
+    }
+}
+
 #define PG_ATLAS_COLUMNS 4u
 #define PG_ATLAS_ROWS 6u
 #define PG_ATLAS_CELL 160u
@@ -311,6 +376,7 @@ bool pg_graphics_init(pg_graphics *graphics, const char *asset_root,
 
     load_plant_atlases(graphics);
     load_overlay_atlases(graphics);
+    load_interface(graphics);
 
     graphics->scene = PG_SCENE_NONE;
     graphics->full_frame_pending = true;
@@ -335,6 +401,14 @@ void pg_graphics_shutdown(pg_graphics *graphics)
             kilix_asset_image_clear(&graphics->overlay_atlas[index]);
             graphics->overlay_valid[index] = false;
         }
+        for (index = 0u; index < (size_t)PG_SHEET_COUNT; ++index) {
+            kilix_asset_image_clear(&graphics->sheet_atlas[index]);
+            graphics->sheet_valid[index] = false;
+        }
+        kilix_asset_image_clear(&graphics->title_image);
+        kilix_asset_image_clear(&graphics->greenhouse_plate);
+        graphics->title_valid = false;
+        graphics->greenhouse_valid = false;
     }
     release_plates(graphics);
     graphics->scene = PG_SCENE_NONE;

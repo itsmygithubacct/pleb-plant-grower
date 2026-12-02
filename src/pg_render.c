@@ -411,7 +411,8 @@ static bool draw_calathea_night(ki_td_soft_renderer *renderer,
 static bool draw_plant_atlas(ki_td_soft_renderer *renderer,
                              const ki_td_view *view,
                              const pg_graphics *graphics,
-                             const pg_plant *plant, uint32_t light)
+                             const pg_plant *plant, uint32_t light,
+                             const pg_fx *fx)
 {
     kilix_asset_region cell;
     ki_td_rgba8 sprite;
@@ -448,6 +449,30 @@ static bool draw_plant_atlas(ki_td_soft_renderer *renderer,
     /* Tinted rather than plain: channel 2 interpolates between the authored
      * rows and is what makes the transition between two health states a fade
      * rather than a jump. */
+    /* The breeze. With fx at rest (every render fixture, and reduce
+     * motion) the sway is exactly zero and this is the single blit it always
+     * was. Otherwise the cell is drawn in horizontal bands, each nudged by
+     * the sway at its height, so the crown moves and the base stays planted
+     * -- a bend rather than a slide. A dead plant does not sway. */
+    if (pg_fx_sway(fx, 1.0f) != 0.0f &&
+        plant->life_state != (uint8_t)PG_LIFE_DEAD) {
+        const int band = 8;
+        int top;
+        uint32_t tint = sr_mix(light, health_tint(health), 0.25f);
+        for (top = 0; top < (int)cell.height; top += band) {
+            int rows = (int)cell.height - top < band ? (int)cell.height - top
+                                                     : band;
+            float h = 1.0f - ((float)top + (float)rows * 0.5f) /
+                             (float)cell.height;
+            ki_td_rgba8 strip = sprite;
+            strip.pixels = sprite.pixels + (size_t)top * (size_t)sprite.stride;
+            strip.height = rows;
+            ki_td_soft_rgba_tinted(renderer, view, x + pg_fx_sway(fx, h),
+                                   y + (float)top, &strip, (int)cell.width,
+                                   rows, tint, 1.0f);
+        }
+        return true;
+    }
     ki_td_soft_rgba_tinted(renderer, view, x, y, &sprite, (int)cell.width,
                            (int)cell.height,
                            sr_mix(light, health_tint(health), 0.25f), 1.0f);
@@ -619,6 +644,76 @@ static void draw_room_dressing(ki_td_soft_renderer *renderer,
 }
 
 /* ---- layer 6: overlays --------------------------------------------------- */
+
+/* How dark it is, 0 (day) .. 1 (night). The simulation's own is_daylight is
+ * the authority for the ends; between them the wash ramps over forty minutes
+ * either side of sunrise and sunset, so a session that sits through dusk --
+ * and every greenhouse commission does, several times -- sees evening fall
+ * rather than a switch flip. Solar noon is modelled at 13:00 (D-080). */
+static float night_amount(const pg_care_env *env)
+{
+    float half = (float)env->daylight_minutes * 0.5f;
+    float noon = (float)PG_SOLAR_NOON_LOCAL_MINUTES;
+    float minute = (float)env->local_minutes;
+    float from_noon = fabsf(minute - noon);
+    float ramp = 40.0f;
+    float t;
+
+    if (env->daylight_minutes == 0u) return env->is_daylight ? 0.0f : 1.0f;
+    t = (from_noon - (half - ramp)) / (2.0f * ramp);
+    if (t <= 0.0f) return env->is_daylight ? 0.0f : 1.0f;
+    if (t >= 1.0f) return env->is_daylight ? 0.0f : 1.0f;
+    /* Inside the ramp: blend, but never contradict the simulation's own
+     * verdict about which side of the line we are on. */
+    if (env->is_daylight && t > 0.5f) t = 0.5f;
+    if (!env->is_daylight && t < 0.5f) t = 0.5f;
+    return t;
+}
+
+/* Particles from pg_fx, in the plant's frame. */
+static void draw_particles(ki_td_soft_renderer *renderer,
+                           const ki_td_view *view, const pg_fx *fx)
+{
+    uint16_t index;
+
+    for (index = 0u; index < fx->particle_count; ++index) {
+        const pg_particle *p = &fx->particles[index];
+        float t = p->max_life > 0.0f ? p->life / p->max_life : 1.0f;
+        float alpha = 1.0f - t * t;
+        switch ((pg_particle_kind)p->kind) {
+        case PG_PARTICLE_DROP:
+            ki_td_soft_fill_rect(renderer, view, p->x, p->y - p->size, 1.0f,
+                                 p->size + 1.0f, p->color, 0.85f * alpha);
+            break;
+        case PG_PARTICLE_MIST:
+            ki_td_soft_fill_circle(renderer, view, p->x, p->y, p->size,
+                                   p->color, 0.28f * alpha);
+            break;
+        case PG_PARTICLE_SPARK: {
+            float twinkle = 0.5f + 0.5f * sinf((float)fx->time * 18.0f +
+                                               p->size * 40.0f);
+            ki_td_soft_fill_rect(renderer, view, p->x - 1.0f, p->y, 3.0f, 1.0f,
+                                 p->color, alpha * twinkle);
+            ki_td_soft_fill_rect(renderer, view, p->x, p->y - 1.0f, 1.0f, 3.0f,
+                                 p->color, alpha * twinkle);
+            break;
+        }
+        case PG_PARTICLE_LEAF:
+            ki_td_soft_fill_rect(renderer, view, p->x, p->y, 2.0f, 1.0f,
+                                 p->color, alpha);
+            break;
+        case PG_PARTICLE_SOIL:
+            ki_td_soft_fill_rect(renderer, view, p->x, p->y, p->size,
+                                 p->size, p->color, alpha);
+            break;
+        case PG_PARTICLE_MOTE:
+        default:
+            ki_td_soft_fill_rect(renderer, view, p->x, p->y, 1.0f, 1.0f,
+                                 p->color, 0.55f * (1.0f - fabsf(t * 2.0f - 1.0f)));
+            break;
+        }
+    }
+}
 /* `view` is the real stage view and `plant_view` the scene-shifted one. The
  * night wash covers the whole screen and must use the former: drawn through
  * the shifted view it left an unwashed strip at the bottom exactly as wide as
@@ -638,11 +733,22 @@ static void draw_overlays(ki_td_soft_renderer *renderer,
      * folded calathea read as a daytime plant that had wilted. 0.45 is dusk
      * you can see while the room is still legible; the backdrops are lit for
      * day and anything less does not survive them. */
-    if (!env->is_daylight) {
-        ki_td_soft_fill_rect(renderer, view, 0.0f, 0.0f,
-                             (float)PG_LOGICAL_WIDTH,
-                             (float)PG_LOGICAL_HEIGHT,
-                             UINT32_C(0x101a2c), 0.45f);
+    {
+        float dark = night_amount(env);
+        if (dark > 0.0f) {
+            ki_td_soft_fill_rect(renderer, view, 0.0f, 0.0f,
+                                 (float)PG_LOGICAL_WIDTH,
+                                 (float)PG_LOGICAL_HEIGHT,
+                                 UINT32_C(0x101a2c), 0.45f * dark);
+            /* Dusk and dawn carry a little warmth before the blue. */
+            if (dark < 1.0f) {
+                ki_td_soft_fill_rect(renderer, view, 0.0f, 0.0f,
+                                     (float)PG_LOGICAL_WIDTH,
+                                     (float)PG_LOGICAL_HEIGHT,
+                                     UINT32_C(0xd2793a),
+                                     0.16f * (1.0f - fabsf(dark * 2.0f - 1.0f)));
+            }
+        }
     }
     if (plant->life_state == (uint8_t)PG_LIFE_DEAD) {
         return;
@@ -726,6 +832,9 @@ bool pg_render(ki_td_soft_renderer *renderer, const pg_state *state,
      * view offsets are screen pixels, so the logical nudge scales. */
     {
         ki_td_view plant_view = view;
+        /* The shake moves the room's contents, never the interface. */
+        plant_view.offset_x += (int)(pg_fx_shake_x(&state->fx) * view.scale);
+        plant_view.offset_y += (int)(pg_fx_shake_y(&state->fx) * view.scale);
         /* Only when a plate actually loaded. The nudge aligns the plant to a
          * surface the SCENE drew, so with no plate there is no surface to
          * meet and the procedural room's own PG_SURFACE_Y is already right.
@@ -758,7 +867,8 @@ bool pg_render(ki_td_soft_renderer *renderer, const pg_state *state,
         /* The night pose replaces the body outright -- a folded calathea is
          * a different silhouette, not a tint over the open one. */
         if (!draw_calathea_night(renderer, &plant_view, graphics, plant, &env)) {
-            if (!draw_plant_atlas(renderer, &plant_view, graphics, plant, light)) {
+            if (!draw_plant_atlas(renderer, &plant_view, graphics, plant, light,
+                                  &state->fx)) {
                 draw_plant_body(renderer, &plant_view, state, plant, &env, light);
             } else {
                 draw_plant_decals(renderer, &plant_view, plant, &env);
@@ -780,6 +890,9 @@ bool pg_render(ki_td_soft_renderer *renderer, const pg_state *state,
         draw_soil_line(renderer, &plant_view, plant);
         /* Layer 6. */
         draw_overlays(renderer, &view, &plant_view, plant, &env);
+        if (plant_index == 0u) {
+            draw_particles(renderer, &plant_view, &state->fx);
+        }
     }
     }
 
@@ -795,6 +908,13 @@ bool pg_render(ki_td_soft_renderer *renderer, const pg_state *state,
     /* Layers 8 and 9: the HUD and the calendar/journal, all through
      * kilix-ui. Drawn over the occluder because the interface belongs to the
      * player, not to the room. */
+    /* A growth stage or a bloom lifts the whole room for a moment. */
+    if (state->fx.flash > 0.0f) {
+        ki_td_soft_fill_rect(renderer, &view, 0.0f, 0.0f,
+                             (float)PG_LOGICAL_WIDTH,
+                             (float)PG_LOGICAL_HEIGHT, UINT32_C(0xf4ffd8),
+                             0.22f * state->fx.flash);
+    }
     pg_ui_draw(renderer, &view, state, &state->ui, graphics);
 
     canvas->clip_x0 = clip_x0; canvas->clip_y0 = clip_y0;

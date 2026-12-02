@@ -94,6 +94,7 @@ void pg_init(pg_state *state, uint64_t seed)
     pg_plant_init(&state->plants[0], (uint8_t)PG_SPECIES_POTHOS,
                   (uint8_t)PG_POT_NURSERY, (uint8_t)PG_SPOT_DEFAULT, 0);
     pg_ui_init(&state->ui);
+    pg_fx_init(&state->fx, (uint32_t)(seed ^ (seed >> 32)) ^ 0x5bd1e995u);
 }
 
 static bool pg_fail_state(char *error, size_t error_size, const char *what)

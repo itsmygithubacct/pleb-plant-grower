@@ -12,7 +12,9 @@
  */
 #include "pleb_plant_grower.h"
 
+#include "pg_actions.h"
 #include "pg_advice.h"
+#include "pg_feedback.h"
 #include "pg_audio.h"
 #include "pg_calendar.h"
 #include "pg_care.h"
@@ -652,6 +654,92 @@ static int cmd_shot(int extra, char **args)
             }
         }
         pg_init(&app.state, 20260811u);   /* leave the state as we found it */
+    }
+
+    /* The interface, through the real art: the plant screen after a verb
+     * has answered, the action list, the chooser at both steps, help, the
+     * journal and the calendar. */
+    {
+        static const struct {
+            const char *name;
+            uint8_t screen;
+            uint8_t step;
+            bool verbs;
+            bool help;
+        } UI[] = {
+            { "ui-plant",    PG_SCREEN_PLANT,    0u, false, false },
+            { "ui-actions",  PG_SCREEN_PLANT,    0u, true,  false },
+            { "ui-help",     PG_SCREEN_PLANT,    0u, false, true  },
+            { "ui-chooser",  PG_SCREEN_CHOOSER,  0u, false, false },
+            { "ui-pots",     PG_SCREEN_CHOOSER,  1u, false, false },
+            { "ui-confirm",  PG_SCREEN_CHOOSER,  2u, false, false },
+            { "ui-journal",  PG_SCREEN_JOURNAL,  0u, false, false },
+            { "ui-calendar", PG_SCREEN_CALENDAR, 0u, false, false },
+            { "ui-replant",  PG_SCREEN_REPLANT,  0u, false, false }
+        };
+        size_t which;
+
+        (void)pg_graphics_set_scene(&app.graphics, "bright-corner");
+        for (which = 0u; which < sizeof UI / sizeof UI[0]; ++which) {
+            char path[1200];
+            const uint8_t *rgba;
+            pg_input none;
+            pg_action_result result;
+
+            pg_init(&app.state, 20260811u);
+            app.state.anchor.last_wall_s = INT64_C(1813244400);
+            app.state.plants[0].species_id = (uint8_t)PG_SPECIES_PEACE_LILY;
+            app.state.plants[0].growth_stage = 2u;
+            (void)snprintf(app.state.plants[0].name,
+                           sizeof app.state.plants[0].name, "Ophelia");
+            pg_journal_push(&app.state, 3u, (uint8_t)PG_JOURNAL_WATERED, 9u, 0u);
+            pg_journal_push(&app.state, 5u, (uint8_t)PG_JOURNAL_FED, 11u, 0u);
+            pg_journal_push(&app.state, 9u, (uint8_t)PG_JOURNAL_NEW_LEAF, 14u, 0u);
+            pg_journal_push(&app.state, 12u, (uint8_t)PG_JOURNAL_THIRSTY, 8u, 0u);
+            memset(&none, 0, sizeof none);
+            none.pointer_x = PG_POINTER_NONE;
+            none.pointer_y = PG_POINTER_NONE;
+            pg_update(&app.state, &none, 1.0 / 60.0);
+            (void)pg_actions_apply(&app.state, 0u, PG_VERB_CHECK_SOIL, 0u,
+                                   &result);
+            pg_feedback_after_verb(&app.state, 0u, PG_VERB_CHECK_SOIL, 0u,
+                                   &result, true);
+            (void)pg_actions_apply(&app.state, 0u, PG_VERB_WATER_THOROUGHLY,
+                                   0u, &result);
+            pg_feedback_after_verb(&app.state, 0u, PG_VERB_WATER_THOROUGHLY,
+                                   0u, &result, true);
+            /* A few frames so the water is in the air. */
+            {
+                int frame;
+                for (frame = 0; frame < 12; ++frame) {
+                    pg_update(&app.state, &none, 1.0 / 60.0);
+                }
+            }
+            app.state.ui.screen = UI[which].screen;
+            app.state.ui.chooser_step = UI[which].step;
+            app.state.ui.chooser_species = (uint8_t)PG_SPECIES_CALATHEA;
+            app.state.ui.chooser_pot = (uint8_t)PG_POT_TERRACOTTA;
+            if (UI[which].step == 1u) {
+                kilix_ui_focus_init(&app.state.ui.chooser,
+                                    (size_t)PG_POT_COUNT, 4u);
+            }
+            app.state.ui.verbs_open = UI[which].verbs;
+            app.state.ui.help_open = UI[which].help;
+            if (!pg_render(&app.renderer, &app.state, &app.graphics,
+                           &app.result)) {
+                continue;
+            }
+            rgba = ki_td_soft_pack_rgba(&app.renderer);
+            if (rgba == NULL) continue;
+            if (snprintf(path, sizeof path, "%s/%s.ppm", args[0],
+                         UI[which].name) >= (int)sizeof path) continue;
+            if (shot_write_ppm(path, rgba, ki_td_soft_width(&app.renderer),
+                               ki_td_soft_height(&app.renderer))) {
+                written += 1;
+                (void)printf("shot %s\n", UI[which].name);
+            }
+        }
+        pg_init(&app.state, 20260811u);
     }
 
     scenes = pg_graphics_scene_count(&app.graphics);

@@ -9,7 +9,7 @@ BUILD   ?= build
 BIN     ?= pleb-plant-grower
 PREFIX  ?= /usr/local
 DESTDIR ?=
-VERSION := 0.1.0
+VERSION := 0.2.0
 
 KILIX_GAME_SDK_DIR ?= third_party/kilix-game-sdk
 KILIX_GAME_KIT_DIR ?= $(KILIX_GAME_SDK_DIR)/kilix-game-kit

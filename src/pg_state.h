@@ -27,6 +27,7 @@
 
 #include "pleb_plant_grower.h"
 
+#include "pg_fx.h"
 #include "pg_plant.h"
 #include "pg_rng.h"
 #include "pg_scene.h"
@@ -117,6 +118,9 @@ struct pg_state {
      * somebody into a modal they had already dismissed is worse than putting
      * them back in front of the plant (pg_ui.h). */
     pg_ui_state ui;
+    /* Juice and the notebook's notes (pg_fx.h). Presentation only: never read
+     * by the simulation, never written by the save codec. */
+    pg_fx fx;
 };
 
 /* ---- settings: standalone only, and deliberately fail-soft --------------
@@ -216,6 +220,29 @@ typedef enum pg_overlay_atlas {
     PG_OVERLAY_COUNT = 4
 } pg_overlay_atlas;
 
+/* The two 4x4 interface sheets. */
+typedef enum pg_sheet {
+    PG_SHEET_TOOLS = 0,
+    PG_SHEET_ICONS = 1,
+    PG_SHEET_COUNT = 2
+} pg_sheet;
+
+/* Cells of the tools sheet, in authored order. */
+typedef enum pg_tool_icon {
+    PG_TOOL_CAN = 0, PG_TOOL_MISTER, PG_TOOL_FEED, PG_TOOL_SNIPS,
+    PG_TOOL_TROWEL, PG_TOOL_POT, PG_TOOL_LAMP, PG_TOOL_TIEBACK,
+    PG_TOOL_JUG, PG_TOOL_PEBBLES, PG_TOOL_HYGROMETER, PG_TOOL_THERMOMETER,
+    PG_TOOL_PROBE, PG_TOOL_SOIL, PG_TOOL_SAUCER, PG_TOOL_CLOTH
+} pg_tool_icon;
+
+/* Cells of the icons sheet, in authored order. */
+typedef enum pg_icon_id {
+    PG_ICON_STAR = 0, PG_ICON_STAR_EMPTY, PG_ICON_LOCK, PG_ICON_SEEDLING,
+    PG_ICON_SUN, PG_ICON_MOON, PG_ICON_DROP, PG_ICON_THERMOMETER,
+    PG_ICON_HOURGLASS, PG_ICON_NOTEBOOK, PG_ICON_CALENDAR, PG_ICON_COG,
+    PG_ICON_BULB, PG_ICON_PAUSE, PG_ICON_FAST, PG_ICON_LEAF
+} pg_icon_id;
+
 struct pg_graphics {
     pg_scene_desc scenes[PG_SCENE_COUNT];
     uint8_t scene_count;
@@ -249,6 +276,21 @@ struct pg_graphics {
     kilix_asset_image overlay_atlas[PG_OVERLAY_COUNT];
     kilix_asset_atlas overlay_grid[PG_OVERLAY_COUNT];
     bool overlay_valid[PG_OVERLAY_COUNT];
+
+    /* Interface sheets: the care tools (the toolbar's faces) and the small
+     * emblems (stars, locks, sun and moon). Both 4x4 grids of 64 px cells.
+     * Missing is not an error here either: every caller has a drawn
+     * fallback, so the game opens with no interface art at all. */
+    kilix_asset_image sheet_atlas[PG_SHEET_COUNT];
+    kilix_asset_atlas sheet_grid[PG_SHEET_COUNT];
+    bool sheet_valid[PG_SHEET_COUNT];
+
+    /* Two full-screen pictures that are not scenes: the title card and the
+     * greenhouse bench the commissions are played on. Neither is ever chosen
+     * by the plant's spot, so neither belongs in `scenes`. */
+    kilix_asset_image title_image;
+    kilix_asset_image greenhouse_plate;
+    bool title_valid, greenhouse_valid;
 };
 
 /* The event ring. Writing is append-only and wraps; reading hands back the

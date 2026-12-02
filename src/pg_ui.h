@@ -63,7 +63,29 @@ typedef struct pg_ui_state {
     kilix_ui_focus calendar;
     uint32_t calendar_month_offset;  /* 0 = the month containing today */
     bool help_open;
+
+    /* The plant screen's own controls (0.2). */
+    uint8_t tool;              /* focused toolbar slot */
+    int8_t hover_tool;         /* toolbar slot under the pointer, or -1 */
+    bool verbs_open;           /* the full action list */
+    bool picker_open;          /* choosing a pot, a spot or a water source */
+    uint8_t picker_verb;       /* the verb the picker is choosing for */
+    kilix_ui_focus picker;
+    /* A verb the UI has asked for, applied by pg_update. PG_VERB_COUNT (as a
+     * byte) when there is none. */
+    uint8_t request_verb;
+    uint8_t request_param;
 } pg_ui_state;
+
+/* The toolbar: ten slots along the bottom of the plant screen. */
+#define PG_TOOLBAR_SLOTS 10
+
+/* The toolbar slot under a logical point, or -1. */
+int pg_ui_toolbar_hit(int x, int y);
+
+/* The verb a toolbar slot applies; PG_TOOLBAR_SLOTS - 1 is "more", which
+ * opens the full list and returns 0xff here. */
+uint8_t pg_ui_toolbar_verb(int slot);
 
 void pg_ui_init(pg_ui_state *ui);
 

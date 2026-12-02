@@ -2,7 +2,7 @@
   "schema_version": 1,
   "_purpose": "What this release is pinned to and what it must contain. A release that cannot name the exact commits it was built from cannot be rebuilt, and a game whose plant records are decoded by a shared codec must be able to say which codec.",
   "name": "pleb-plant-grower",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "pins": {
     "kilix_game_sdk_commit": "35114babdfebe95c347dde1df78ccad8eb1e2747",
     "chip_sequencer_commit": "71dc5ba9bb572ca3dd6cbf4004e2f6dfcba4526b",

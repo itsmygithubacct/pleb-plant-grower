@@ -34,7 +34,7 @@ extern "C" {
 
 /* ---------- identity and the fixed dimensions of the world ---------- */
 
-#define PG_VERSION "0.1.0"
+#define PG_VERSION "0.2.0"
 
 /* Logical stage. Rooms are authored in this space and the framebuffer snaps to
  * an exact integer multiple of it (ARCHITECTURE.md §3.1). */
@@ -197,6 +197,16 @@ typedef struct pg_input {
      * label) is reached through the action list plus `confirm`, not through a
      * dedicated boolean, so the struct never grows one verb at a time (D-087). */
     bool toggle_calendar, toggle_journal, toggle_label;
+    /* Appended after 0.1.0, so a host that zeroes the record and sets the
+     * fields above by name keeps working unchanged.
+     *   quit          q: ask to leave. The core only closes what is open;
+     *                 what leaving means is the host's to decide.
+     *   open_actions  Tab: the full action list.
+     *   any_key       any key at all was pressed this frame.
+     *   pointer_moved the pointer moved this frame (hover).
+     *   pointer_pressed (above) is a PRESS EDGE: true only on the frame the
+     *                 button went down, never while it is held. */
+    bool quit, open_actions, any_key, pointer_moved;
 } pg_input;
 
 /* ---------- the concrete types the embedder holds ----------

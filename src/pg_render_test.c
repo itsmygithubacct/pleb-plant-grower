@@ -78,7 +78,7 @@
  * rather than the first of the month. screen-calendar is the only fixture
  * that moved, and it now shows June 2027 starting on a Tuesday and ending on
  * the 30th. */
-#define PG_RENDER_GOLDEN_SUITE_HASH UINT64_C(0x6b9016ed59659290)
+#define PG_RENDER_GOLDEN_SUITE_HASH UINT64_C(0x6e764399c0f781de)
 
 static int pg_render_test_failures;
 

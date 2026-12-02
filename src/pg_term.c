@@ -120,6 +120,10 @@ void pg_term_translate(const kittyin_event *event, pg_input *in,
     if (event == NULL || in == NULL) return;
 
     if (event->kind == KITTYIN_EVENT_MOUSE) {
+        if (event->data.mouse.action == KITTYIN_MOUSE_MOVE ||
+            event->data.mouse.action == KITTYIN_MOUSE_PRESS) {
+            in->pointer_moved = true;
+        }
         if (view != NULL && event->data.mouse.pixel_coordinates) {
             float logical_x = 0.0f;
             float logical_y = 0.0f;
@@ -131,7 +135,10 @@ void pg_term_translate(const kittyin_event *event, pg_input *in,
                 in->pointer_y = (int)logical_y;
             }
         }
-        if (event->data.mouse.button != 0u) {
+        /* A press EDGE: motion with the button held, and the release, must
+         * not click again. */
+        if (event->data.mouse.action == KITTYIN_MOUSE_PRESS &&
+            event->data.mouse.wheel_y == 0 && event->data.mouse.wheel_x == 0) {
             in->pointer_pressed = true;
         }
         if (event->data.mouse.wheel_y != 0) {
@@ -140,6 +147,9 @@ void pg_term_translate(const kittyin_event *event, pg_input *in,
         return;
     }
     if (event->kind != KITTYIN_EVENT_KEY) return;
+    /* A release is not a keystroke. Repeats are: holding an arrow scrolls. */
+    if (event->data.key.action == KITTYKB_ACTION_RELEASE) return;
+    in->any_key = true;
 
     /* The eleven verb shortcuts of D-087. Every other verb is reached through
      * the action list plus confirm, so this struct never grows one boolean
@@ -160,6 +170,7 @@ void pg_term_translate(const kittyin_event *event, pg_input *in,
     if (kilix_game_event_letter(event, 'j')) in->toggle_journal = true;
     if (kilix_game_event_letter(event, 'b')) in->toggle_label = true;
     if (kilix_game_event_letter(event, 'h')) in->help = true;
+    if (kilix_game_event_letter(event, 'q')) in->quit = true;
 
     switch (event->data.key.key) {
     case KITTYKB_KEY_UP:     in->move_y = -1; break;
@@ -168,6 +179,10 @@ void pg_term_translate(const kittyin_event *event, pg_input *in,
     case KITTYKB_KEY_RIGHT:  in->move_x = 1;  break;
     case KITTYKB_KEY_ENTER:  in->confirm = true; break;
     case KITTYKB_KEY_ESCAPE: in->cancel = true;  break;
+    case KITTYKB_KEY_TAB:    in->open_actions = true; break;
+    case KITTYKB_KEY_PAGE_UP:   in->menu_delta += 3; break;
+    case KITTYKB_KEY_PAGE_DOWN: in->menu_delta -= 3; break;
+    case ' ':                in->confirm = true; break;
     default: break;
     }
 }
