@@ -996,16 +996,16 @@ static void draw_plant_screen(ki_td_soft_renderer *renderer,
 static const char *const SPECIES_BLURB[PG_SPECIES_COUNT] = {
     "Trails happily and forgives a missed watering. Droops to tell you it "
     "is thirsty.",
-    "Thrives on being left alone. Too much water is the one reliable way "
-    "to lose it.",
-    "Collapses dramatically when dry and stands back up within hours. "
-    "May flower.",
+    ("Thrives on being left alone. Too much water is the one reliable way "
+     "to lose it."),
+    ("Collapses dramatically when dry and stands back up within hours. "
+     "May flower."),
     "Folds its leaves up at night. Wants steady moisture and soft water."
 };
 
 static const char *const POT_BLURB[PG_POT_COUNT] = {
-    "Unglazed clay breathes through its walls. Dries fast; forgives a "
-    "heavy hand.",
+    ("Unglazed clay breathes through its walls. Dries fast; forgives a "
+     "heavy hand."),
     "Glazed ceramic holds water longer. Steady, and easy to overdo.",
     "Light plastic. Lift it and you know at once how wet it is.",
     "No hole at all. Pretty, and it keeps every drop you give it."

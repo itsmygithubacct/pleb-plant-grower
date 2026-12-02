@@ -337,6 +337,9 @@ sanitize:
 	UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 \
 	$(MAKE) CFLAGS="$(SANITIZE_CFLAGS)" LDFLAGS="$(SANITIZE_LDFLAGS)" \
 	        test-cli test-headless test-unit test-save test-render test-embed
+	@# Leave no instrumented objects behind: they do not depend on CFLAGS,
+	@# so the next plain `make` would link them and fail.
+	$(MAKE) clean
 
 test-clang:
 	$(MAKE) clean
