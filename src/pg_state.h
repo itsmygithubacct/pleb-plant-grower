@@ -291,7 +291,15 @@ struct pg_graphics {
     kilix_asset_image title_image;
     kilix_asset_image greenhouse_plate;
     bool title_valid, greenhouse_valid;
+    /* The Greenhouse mode's backdrop switch: while true (and the plate
+     * loaded) the renderer draws the bench instead of the scene. A view
+     * preference like `scene`, never read by the simulation. */
+    bool greenhouse_active;
 };
+
+/* Where the greenhouse bench's top edge sits relative to PG_SURFACE_Y, in
+ * logical pixels (negative is up). Measured on the plate. */
+#define PG_GREENHOUSE_NUDGE_Y (-8)
 
 /* The event ring. Writing is append-only and wraps; reading hands back the
  * most recent entries oldest-first, which is the order the away report and the

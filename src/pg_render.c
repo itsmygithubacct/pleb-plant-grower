@@ -776,6 +776,7 @@ bool pg_render(ki_td_soft_renderer *renderer, const pg_state *state,
     int clip_x0, clip_y0, clip_x1, clip_y1;
     uint32_t light = UINT32_C(0xffffff);
     const pg_scene_desc *scene = NULL;
+    bool greenhouse;
     size_t plant_index;
 
     if (renderer == NULL || state == NULL) {
@@ -793,7 +794,13 @@ bool pg_render(ki_td_soft_renderer *renderer, const pg_state *state,
     clip_x0 = canvas->clip_x0; clip_y0 = canvas->clip_y0;
     clip_x1 = canvas->clip_x1; clip_y1 = canvas->clip_y1;
 
-    if (graphics != NULL && graphics->scene < graphics->scene_count) {
+    /* The greenhouse bench replaces the room entirely: its own light (from
+     * overhead glass, so neutral), its own surface, and no front occluder. */
+    greenhouse = graphics != NULL && graphics->greenhouse_active &&
+                 graphics->greenhouse_valid &&
+                 kilix_asset_image_is_valid(&graphics->greenhouse_plate);
+    if (!greenhouse && graphics != NULL &&
+        graphics->scene < graphics->scene_count) {
         scene = &graphics->scenes[graphics->scene];
         light = pg_scene_light_tint(scene->light_from);
     }
@@ -806,7 +813,13 @@ bool pg_render(ki_td_soft_renderer *renderer, const pg_state *state,
 
     /* Layer 0. A plate if one is loaded, the procedural stage otherwise --
      * and the procedural stage is a designed look, not a fallback. */
-    if (graphics != NULL && graphics->plate_valid &&
+    if (greenhouse) {
+        ki_td_rgba8 plate = ki_td_rgba8_make(
+            graphics->greenhouse_plate.pixels,
+            (int)graphics->greenhouse_plate.width,
+            (int)graphics->greenhouse_plate.height);
+        ki_td_soft_rgba_backdrop(renderer, &view, &plate, 1.0f);
+    } else if (graphics != NULL && graphics->plate_valid &&
         kilix_asset_image_is_valid(&graphics->plate)) {
         ki_td_rgba8 plate = ki_td_rgba8_make(graphics->plate.pixels,
                                              (int)graphics->plate.width,
@@ -842,7 +855,8 @@ bool pg_render(ki_td_soft_renderer *renderer, const pg_state *state,
          * suite checks: two scenes with the same light and panel side and no
          * plate must be indistinguishable, and they stopped being so. */
         bool aligned = scene != NULL && scene->plate_loaded;
-        int nudge_y = aligned ? pg_scene_clamp_nudge(scene->nudge_y) : 0;
+        int nudge_y = aligned ? pg_scene_clamp_nudge(scene->nudge_y)
+                    : (greenhouse ? PG_GREENHOUSE_NUDGE_Y : 0);
         int nudge_x = aligned ? pg_scene_clamp_nudge(scene->nudge_x) : 0;
 
         plant_view.offset_x += (int)((float)nudge_x * view.scale);
@@ -897,7 +911,7 @@ bool pg_render(ki_td_soft_renderer *renderer, const pg_state *state,
     }
 
     /* Layer 7: the occluder, over everything the room owns. */
-    if (graphics != NULL && graphics->front_valid &&
+    if (!greenhouse && graphics != NULL && graphics->front_valid &&
         kilix_asset_image_is_valid(&graphics->front)) {
         ki_td_rgba8 front = ki_td_rgba8_make(graphics->front.pixels,
                                              (int)graphics->front.width,

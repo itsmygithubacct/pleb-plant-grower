@@ -958,10 +958,20 @@ pg_legality pg_care_verb_legality(pg_verb verb, const pg_plant *plant,
         }
         return PG_LEGAL_ALLOWED;
     case PG_VERB_SLEEVE_LIFT:
-    case PG_VERB_SLEEVE_RETURN:
         if (pot != NULL && !pot->is_sleeve_capable) {
             if (reason != NULL) {
                 *reason = "There is nothing to lift it out of.";
+            }
+            return PG_LEGAL_WARNED;
+        }
+        return PG_LEGAL_ALLOWED;
+    case PG_VERB_SLEEVE_RETURN:
+        /* Putting the liner back is the other half of the same move, and
+         * was warned with the lifting reason until 0.2. */
+        if (pot != NULL && !pot->is_sleeve_liner) {
+            if (reason != NULL) {
+                *reason = "It is not in a liner, so there is nothing to put "
+                          "back.";
             }
             return PG_LEGAL_WARNED;
         }
