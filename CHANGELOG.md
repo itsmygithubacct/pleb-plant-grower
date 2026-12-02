@@ -41,6 +41,11 @@ The overhaul: from a simulation with a screen to a game.
   for moving, repotting and the water source, card-based plant and pot
   choosers, and a help card.
 - **Mouse support** throughout: hover, click and the wheel, on every screen.
+- **Gamepads** in the standalone game: stick or d-pad to move, the face
+  buttons to confirm, go back, open the action list and check the soil,
+  bumpers to page, start to pause. The game host delivers no pad events, so
+  the frontend reads them from the kernel joystick interface through
+  kitty-input. The mapping (`pg_pad`) is unit-tested.
 - An autopilot (`pg_autopilot`) that plays by the care rules. It drives the
   attract mode and proves in the tests that every commission can be won at
   every speed without one warned action.
@@ -50,7 +55,7 @@ The overhaul: from a simulation with a screen to a game.
 - `make check-art-review-strict`, run by `make release-gate`: art may be
   "pending" review for `make test`, but not for a release.
 - Tests: `test_greenhouse`, `test_profile`, `test_shell` (every screen
-  driven with keys and the mouse) and `test_music`. The content myth scan
+  driven with keys and the mouse), `test_music` and `test_pad`. The content myth scan
   now covers the new screens' text.
 - An interface icon sheet and a greenhouse plate, model-generated and
   recorded in `assets/PROVENANCE.md`, pending owner review.
@@ -80,8 +85,6 @@ The overhaul: from a simulation with a screen to a game.
 - The bright-corner backdrop's shelf sits high on its plate, so the tallest
   mature sprites lose the top of the canopy there. Other backdrops, and
   Plain, show the whole plant.
-- Gamepads are not supported: the kilix game host delivers no gamepad
-  events.
 - The icon sheet and greenhouse plate await owner review, so
   `make release-gate` stops at the strict art review until they are
   accepted.

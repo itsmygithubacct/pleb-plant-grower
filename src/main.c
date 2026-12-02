@@ -361,6 +361,7 @@ typedef struct pg_app {
     pg_render_result result;
     uint32_t music_scene;
     bool audio_open;
+    pg_term_pads pads;           /* gamepads, polled by us: see pg_pad.h */
     chipseq seq;                 /* the music: a generator on the mixer */
     bool seq_open;
     float music_gain;            /* last gain handed to the sequencer */
@@ -395,6 +396,11 @@ static bool app_start(kilix_game_host *host, void *user)
                                   sizeof error);
     app->music_scene = (uint32_t)PG_MUSIC_SCENE_COUNT;
     app->music_gain = -1.0f;
+    /* A pad only where there is a player: a headless run must not take
+     * input from whatever happens to be plugged into the machine. */
+    if (kilix_game_host_terminal(host) != NULL) {
+        pg_term_pads_open(&app->pads);
+    }
     /* Music is synthesized live by chip-sequencer, pulled by the mixer's
      * thread through its generator hook. No mixer, no music, no error. */
     if (app->audio_open && kilix_game_audio_is_running(&app->audio)) {
@@ -514,6 +520,7 @@ static bool app_step(kilix_game_host *host, void *user, double step_seconds)
 {
     pg_app *app = (pg_app *)user;
 
+    pg_term_pads_poll(&app->pads, &app->input);
     pg_shell_step(&app->shell, &app->input, step_seconds);
     pg_term_input_reset(&app->input);
     if (app->shell.quit) {
@@ -642,6 +649,7 @@ static void app_stop(kilix_game_host *host, void *user)
         chipseq_shutdown(&app->seq);
         app->seq_open = false;
     }
+    pg_term_pads_close(&app->pads);
     if (app->graphics_open) {
         pg_graphics_shutdown(&app->graphics);
     }

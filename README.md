@@ -96,7 +96,10 @@ Run it in a Kitty-protocol terminal such as Kilix, kitty, Ghostty or WezTerm.
 
 ## Controls
 
-Everything works with the keyboard alone, and everything can be clicked.
+Everything works with the keyboard alone, everything can be clicked, and a
+gamepad works too: stick or d-pad to move, bottom face button to confirm,
+right to go back, left for the action list, top to check the soil, bumpers
+to page, start to pause.
 The toolbar along the bottom holds the common verbs; hover one to see what
 it does.
 
