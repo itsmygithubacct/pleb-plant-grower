@@ -15,6 +15,8 @@
 #include "pg_actions.h"
 #include "pg_advice.h"
 #include "pg_feedback.h"
+#include "pg_profile.h"
+#include "pg_shell.h"
 #include "pg_audio.h"
 #include "pg_calendar.h"
 #include "pg_care.h"
@@ -336,6 +338,11 @@ static int cmd_sound_test(int extra, char **args)
  */
 typedef struct pg_app {
     pg_state state;
+    pg_state greenhouse;         /* commissions and the attract demo */
+    pg_profile profile;
+    pg_shell shell;
+    double save_timer;
+    char scene[PG_SCENE_ID_BYTES + 1];   /* the backdrop last applied */
     pg_graphics graphics;
     pg_store store;
     pg_settings settings;
@@ -376,9 +383,24 @@ static bool app_start(kilix_game_host *host, void *user)
                                   sizeof error);
     app->music_scene = (uint32_t)PG_MUSIC_SCENE_COUNT;
     app->store_open = pg_store_open(&app->store, NULL);
+    pg_settings_defaults(&app->settings);
+    pg_profile_defaults(&app->profile);
     if (app->store_open) {
         (void)pg_settings_load(&app->settings, &app->store);
+        (void)pg_profile_load(&app->profile, &app->store);
         (void)pg_store_load(&app->state, &app->store, &recovered);
+    }
+    app->profile.sessions += 1u;
+    pg_init(&app->greenhouse, 20261201u);
+    pg_shell_init(&app->shell, &app->state, &app->greenhouse, &app->settings,
+                  &app->profile, &app->graphics);
+    /* An escape hatch for scripts and for players who want the plant
+     * first: skip the title and open straight onto it, as 0.1 did. */
+    {
+        const char *skip = getenv("PLEB_PLANT_SKIP_TITLE");
+        if (skip != NULL && skip[0] != '\0' && skip[0] != '0') {
+            pg_shell_open_home(&app->shell);
+        }
     }
     /* Reconcile at launch exactly as at any other moment: a cold start, a
      * laptop lid and a midnight rollover all take this same path, so there is
@@ -411,13 +433,68 @@ static void app_event(kilix_game_host *host, void *user,
                       terminal ? kittyts_origin_y(terminal) : 0);
 }
 
+static void app_apply_gains(pg_app *app)
+{
+    float master = (float)app->settings.master_gain_l / (float)PG_LEVEL_MAX;
+    kilix_game_audio_set_bus(&app->audio, KILIX_GAME_AUDIO_BUS_MASTER,
+                             master);
+    kilix_game_audio_set_bus(&app->audio, KILIX_GAME_AUDIO_BUS_MUSIC,
+                             (float)app->settings.music_gain_l /
+                                 (float)PG_LEVEL_MAX);
+    kilix_game_audio_set_bus(&app->audio, KILIX_GAME_AUDIO_BUS_SFX,
+                             (float)app->settings.sfx_gain_l /
+                                 (float)PG_LEVEL_MAX);
+}
+
+static void app_sync_backdrop(pg_app *app)
+{
+    const char *want = pg_shell_backdrop(&app->shell);
+    const char *have = app->scene[0] != '\0' ? app->scene : NULL;
+
+    if (!app->graphics_open) return;
+    if ((want == NULL && have == NULL) ||
+        (want != NULL && have != NULL && strcmp(want, have) == 0)) {
+        return;
+    }
+    if (pg_graphics_set_scene(&app->graphics, want)) {
+        (void)snprintf(app->scene, sizeof app->scene, "%s",
+                       want != NULL ? want : "");
+    } else {
+        /* An id the graphics do not know: remember it so it is not retried
+         * every frame. The current scene stays. */
+        (void)snprintf(app->scene, sizeof app->scene, "%s",
+                       want != NULL ? want : "");
+    }
+}
+
+static void app_save(pg_app *app, bool everything)
+{
+    app->save_timer = 0.0;
+    if (!app->store_open) return;
+    if (everything || app->shell.home_dirty) {
+        (void)pg_store_save(&app->state, &app->store);
+        app->shell.home_dirty = false;
+    }
+    if (everything || app->shell.settings_dirty) {
+        (void)pg_settings_save(&app->settings, &app->store);
+        app->shell.settings_dirty = false;
+    }
+    if (everything || app->shell.profile_dirty) {
+        (void)pg_profile_save(&app->profile, &app->store);
+        app->shell.profile_dirty = false;
+    }
+}
+
 static bool app_step(kilix_game_host *host, void *user, double step_seconds)
 {
     pg_app *app = (pg_app *)user;
 
-    (void)host;
-    pg_update(&app->state, &app->input, step_seconds);
+    pg_shell_step(&app->shell, &app->input, step_seconds);
     pg_term_input_reset(&app->input);
+    if (app->shell.quit) {
+        kilix_game_host_request_stop(host);
+    }
+    app_sync_backdrop(app);
 
     /* Biology is driven by the wall clock, never by frames. Sampling
      * CLOCK_REALTIME is a vDSO read and effectively free, and advancing only
@@ -435,7 +512,8 @@ static bool app_step(kilix_game_host *host, void *user, double step_seconds)
      * this is the whole of the boundary. */
     if (app->audio_open) {
         pg_audio_event events[PG_AUDIO_QUEUE_MAX];
-        size_t count = pg_take_audio_events(&app->state, events,
+        pg_state *source = pg_shell_audio_state(&app->shell);
+        size_t count = pg_take_audio_events(source, events,
                                             (size_t)PG_AUDIO_QUEUE_MAX);
         size_t index;
         uint32_t scene;
@@ -445,11 +523,29 @@ static bool app_step(kilix_game_host *host, void *user, double step_seconds)
                                         events[index].gain,
                                         events[index].pitch);
         }
-        scene = pg_music_scene(&app->state);
+        /* Whatever is not being listened to is dropped, so a queue that
+         * filled while it was in the background never plays late. */
+        if (source != &app->state) {
+            (void)pg_take_audio_events(&app->state, events,
+                                       (size_t)PG_AUDIO_QUEUE_MAX);
+        }
+        if (source != &app->greenhouse) {
+            (void)pg_take_audio_events(&app->greenhouse, events,
+                                       (size_t)PG_AUDIO_QUEUE_MAX);
+        }
+        app_apply_gains(app);
+        scene = pg_shell_music(&app->shell);
         if (scene != app->music_scene) {
             app->music_scene = scene;
+            (void)kilix_game_audio_set_scene(&app->audio, scene);
         }
         kilix_game_audio_update(&app->audio, (float)step_seconds);
+    }
+    /* Save what changed, at most every few seconds: a crash costs moments,
+     * and the disk is not written sixty times a second. */
+    app->save_timer += step_seconds;
+    if (app->store_open && app->save_timer >= 3.0) {
+        app_save(app, false);
     }
     app->tick += 1u;
     return true;
@@ -475,12 +571,11 @@ static bool app_render(kilix_game_host *host, void *user, double alpha)
             return true;
         }
     }
-    /* Nothing here animates yet, so present at ~15 fps rather than 60: the
-     * terminal transport is the expensive part of this game and a still frame
-     * costs the same to send as a moving one. */
-    if ((app->tick & 3u) != 0u) return true;
-    if (!pg_render(&app->renderer, &app->state, &app->graphics,
-                   &app->result)) {
+    /* Present at 30 fps: the terminal transport is the expensive part of
+     * this game, and 0.2's motion (the breeze, the water, the menus) reads
+     * smoothly at half the step rate. */
+    if ((app->tick & 1u) != 0u) return true;
+    if (!pg_shell_render(&app->shell, &app->renderer, &app->result)) {
         return true;
     }
     rgba = ki_td_soft_pack_rgba(&app->renderer);
@@ -495,8 +590,7 @@ static void app_stop(kilix_game_host *host, void *user)
 
     (void)host;
     if (app->store_open) {
-        (void)pg_store_save(&app->state, &app->store);
-        (void)pg_settings_save(&app->settings, &app->store);
+        app_save(app, true);
         pg_store_close(&app->store);
     }
     if (app->audio_open) {
@@ -739,6 +833,128 @@ static int cmd_shot(int extra, char **args)
                 (void)printf("shot %s\n", UI[which].name);
             }
         }
+        pg_init(&app.state, 20260811u);
+    }
+
+    /* The shell: title, the commission list, a commission in play with its
+     * goal banner and without, the results, pause, settings, records and
+     * the attract demo. */
+    {
+        static const struct {
+            const char *name;
+            uint8_t screen;
+        } SHELL[] = {
+            { "shell-title",       PG_SHELL_TITLE },
+            { "shell-commissions", PG_SHELL_COMMISSIONS },
+            { "shell-intro",       PG_SHELL_GREENHOUSE },
+            { "shell-greenhouse",  PG_SHELL_GREENHOUSE },
+            { "shell-results",     PG_SHELL_RESULTS },
+            { "shell-pause",       PG_SHELL_PAUSE },
+            { "shell-settings",    PG_SHELL_SETTINGS },
+            { "shell-records",     PG_SHELL_RECORDS },
+            { "shell-demo",        PG_SHELL_DEMO }
+        };
+        size_t which;
+        pg_input none;
+
+        memset(&none, 0, sizeof none);
+        none.pointer_x = PG_POINTER_NONE;
+        none.pointer_y = PG_POINTER_NONE;
+        (void)pg_graphics_set_scene(&app.graphics, "bright-corner");
+        for (which = 0u; which < sizeof SHELL / sizeof SHELL[0]; ++which) {
+            char path[1200];
+            const uint8_t *rgba;
+            int frame;
+
+            pg_init(&app.state, 20260811u);
+            app.state.anchor.last_wall_s = INT64_C(1813244400);
+            app.state.plants[0].species_id = (uint8_t)PG_SPECIES_PEACE_LILY;
+            app.state.plants[0].growth_stage = 2u;
+            (void)snprintf(app.state.plants[0].name,
+                           sizeof app.state.plants[0].name, "Ophelia");
+            pg_settings_defaults(&app.settings);
+            pg_profile_defaults(&app.profile);
+            app.profile.best_stars[0] = 3u;
+            app.profile.best_score[0] = 1912u;
+            app.profile.best_stars[1] = 2u;
+            app.profile.best_score[1] = 1587u;
+            app.profile.best_stars[2] = 1u;
+            app.profile.best_score[2] = 1204u;
+            app.profile.sessions = 14u;
+            app.profile.seconds_played = 7260u;
+            app.profile.actions = 388u;
+            app.profile.waterings = 61u;
+            app.profile.feeds = 9u;
+            app.profile.leaves_seen = 4u;
+            app.profile.plants_started = 2u;
+            app.profile.commissions_played = 7u;
+            app.profile.commissions_won = 5u;
+            pg_shell_init(&app.shell, &app.state, &app.greenhouse,
+                          &app.settings, &app.profile, &app.graphics);
+            app.shell.commissions.selected = 3u;
+            if (SHELL[which].screen == PG_SHELL_DEMO) {
+                app.shell.idle = PG_SHELL_ATTRACT_SECONDS + 1.0f;
+                pg_shell_step(&app.shell, &none, 1.0 / 60.0);
+                for (frame = 0; frame < 60 * 9; ++frame) {
+                    pg_shell_step(&app.shell, &none, 1.0 / 60.0);
+                }
+            } else if (SHELL[which].screen == PG_SHELL_GREENHOUSE ||
+                       SHELL[which].screen == PG_SHELL_RESULTS ||
+                       SHELL[which].screen == PG_SHELL_PAUSE) {
+                pg_input go_input = none;
+                app.shell.title_menu.selected = 1u;
+                go_input.confirm = true;
+                pg_shell_step(&app.shell, &go_input, 1.0 / 60.0);
+                pg_shell_step(&app.shell, &go_input, 1.0 / 60.0);
+                if (which != 2u) {
+                    pg_shell_step(&app.shell, &go_input, 1.0 / 60.0);
+                    for (frame = 0; frame < 60 * 7; ++frame) {
+                        pg_input water = none;
+                        if (frame == 30) water.water = true;
+                        pg_shell_step(&app.shell, &water, 1.0 / 60.0);
+                    }
+                } else {
+                    for (frame = 0; frame < 30; ++frame) {
+                        pg_shell_step(&app.shell, &none, 1.0 / 60.0);
+                    }
+                }
+                if (SHELL[which].screen == PG_SHELL_RESULTS) {
+                    app.shell.run.end = (uint8_t)PG_RUN_GOAL_MET;
+                    app.shell.run.stars = 2u;
+                    app.shell.run.care_score = 812u;
+                    app.shell.run.goal_bonus = 500u;
+                    app.shell.run.time_bonus = 45u;
+                    app.shell.run.score = 1696u;
+                    app.shell.new_best = true;
+                    app.shell.screen = (uint8_t)PG_SHELL_RESULTS;
+                    app.shell.screen_time = 3.0f;
+                    app.shell.fade = 0.0f;
+                    kilix_ui_focus_init(&app.shell.pause_menu, 2u, 2u);
+                } else if (SHELL[which].screen == PG_SHELL_PAUSE) {
+                    pg_input esc = none;
+                    esc.cancel = true;
+                    pg_shell_step(&app.shell, &esc, 1.0 / 60.0);
+                }
+            } else {
+                app.shell.screen = SHELL[which].screen;
+                app.shell.back = (uint8_t)PG_SHELL_TITLE;
+            }
+            app.shell.fade = 0.0f;
+            app.shell.screen_time = 3.0f;
+            if (!pg_shell_render(&app.shell, &app.renderer, &app.result)) {
+                continue;
+            }
+            rgba = ki_td_soft_pack_rgba(&app.renderer);
+            if (rgba == NULL) continue;
+            if (snprintf(path, sizeof path, "%s/%s.ppm", args[0],
+                         SHELL[which].name) >= (int)sizeof path) continue;
+            if (shot_write_ppm(path, rgba, ki_td_soft_width(&app.renderer),
+                               ki_td_soft_height(&app.renderer))) {
+                written += 1;
+                (void)printf("shot %s\n", SHELL[which].name);
+            }
+        }
+        app.graphics.greenhouse_active = false;
         pg_init(&app.state, 20260811u);
     }
 

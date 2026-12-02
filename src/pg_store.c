@@ -25,6 +25,7 @@
  *     detected by a save_sequence that moved underneath us (D-070); detection
  *     is enough, and an advisory lock in a shared module is not.
  */
+#include "pg_profile.h"
 #include "pg_save.h"
 
 #include "pg_actions.h"
@@ -50,6 +51,7 @@
 
 #define PG_STORE_APP_ID "pleb-plant-grower"
 #define PG_STORE_SETTINGS_FILE "settings.state"
+#define PG_STORE_PROFILE_FILE "profile.state"
 #define PG_STORE_CONFIG_ENV "PLEB_PLANT_CONFIG_HOME"
 
 static const char *const PG_STORE_PLANT_FILES[2] = {
@@ -165,6 +167,10 @@ bool pg_store_open(pg_store *store, const char *base_directory)
                                            base_directory,
                                            PG_STORE_SETTINGS_FILE,
                                            (size_t)PG_SETTINGS_MAX_PAYLOAD);
+    store->profile_ready = store_open_one(&store->profile, config_home,
+                                          base_directory,
+                                          PG_STORE_PROFILE_FILE,
+                                          (size_t)PG_PROFILE_MAX_PAYLOAD);
     return true;
 }
 
@@ -181,6 +187,10 @@ void pg_store_close(pg_store *store)
     if (store->settings_ready) {
         kilixstate_store_close(&store->settings);
         store->settings_ready = false;
+    }
+    if (store->profile_ready) {
+        kilixstate_store_close(&store->profile);
+        store->profile_ready = false;
     }
 }
 
@@ -458,6 +468,34 @@ bool pg_settings_save(const pg_settings *in, pg_store *store)
     }
     return kilixstate_save(&store->settings, bytes, written)
            == KILIXSTATE_OK;
+}
+
+/* ---- profile -------------------------------------------------------------
+ * The same fail-soft contract as settings (pg_profile.h). */
+bool pg_profile_load(pg_profile *out, pg_store *store)
+{
+    uint8_t bytes[PG_PROFILE_MAX_PAYLOAD];
+    size_t size = 0u;
+
+    if (out == NULL) return true;
+    pg_profile_defaults(out);
+    if (store == NULL || !store->profile_ready) return true;
+    if (kilixstate_load(&store->profile, bytes, sizeof bytes, &size) !=
+        KILIXSTATE_OK) {
+        return true;
+    }
+    if (!pg_profile_decode(out, bytes, size)) pg_profile_defaults(out);
+    return true;
+}
+
+bool pg_profile_save(const pg_profile *in, pg_store *store)
+{
+    uint8_t bytes[PG_PROFILE_MAX_PAYLOAD];
+    size_t written = 0u;
+
+    if (in == NULL || store == NULL || !store->profile_ready) return false;
+    if (!pg_profile_encode(in, bytes, sizeof bytes, &written)) return false;
+    return kilixstate_save(&store->profile, bytes, written) == KILIXSTATE_OK;
 }
 
 /* =========================================================================

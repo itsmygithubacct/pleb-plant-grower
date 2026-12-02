@@ -315,6 +315,19 @@ def check_myths(failures: list[str]) -> int:
                         "is not being checked against the myth blocklist")
     else:
         sources.extend(c_string_literals(advice))
+    # 0.2's player-facing text: the notebook's answers to every verb, the
+    # plant screen and its action list, the Greenhouse commissions and the
+    # menus. Each is as authoritative-sounding as the advice, so each is held
+    # to the same list.
+    for name in ("pg_feedback.c", "pg_ui.c", "pg_greenhouse.c",
+                 "pg_shell.c", "pg_care.c"):
+        path = ROOT / "src" / name
+        if not path.exists():
+            failures.append(f"src/{name} is missing; its player-visible "
+                            "text is not being checked against the myth "
+                            "blocklist")
+            continue
+        sources.extend(c_string_literals(path))
     for where, text in sources:
         checked += 1
         lowered = text.lower()

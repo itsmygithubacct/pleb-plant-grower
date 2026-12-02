@@ -171,8 +171,10 @@ typedef enum pg_store_status {
 struct pg_store {
     kilixstate_store plant[2];
     kilixstate_store settings;
+    kilixstate_store profile;    /* 0.2: records and new preferences */
     bool plant_ready;
     bool settings_ready;
+    bool profile_ready;
     uint8_t generation;          /* the generation last read or written      */
     uint8_t damaged_generation;  /* where the next write must go, if any     */
     uint64_t sequence;           /* the highest save_sequence we have seen   */

@@ -934,7 +934,7 @@ static void draw_picker(ki_td_soft_renderer *renderer, const ki_td_view *view,
     }
 }
 
-static void draw_help(ki_td_soft_renderer *renderer, const ki_td_view *view)
+void pg_ui_draw_help_card(ki_td_soft_renderer *renderer, const ki_td_view *view)
 {
     static const char *const KEYS[][2] = {
         { "C", "check the soil" },       { "L", "lift the pot" },
@@ -1391,7 +1391,7 @@ void pg_ui_draw(ki_td_soft_renderer *renderer, const ki_td_view *view,
         break;
     }
     if (ui->help_open) {
-        draw_help(renderer, view);
+        pg_ui_draw_help_card(renderer, view);
     }
 }
 

@@ -240,6 +240,15 @@ void pg_feedback_after_verb(pg_state *state, uint8_t plant_index,
     if (!happened) return;
     fx->action_t = 0.0f;
     fx->action_tool = tool;
+    fx->tally_actions += 1u;
+    if (verb == PG_VERB_WATER_THOROUGHLY || verb == PG_VERB_WATER_SOURCE ||
+        verb == PG_VERB_WATER_SIP || verb == PG_VERB_BOTTOM_SOAK) {
+        fx->tally_waterings += 1u;
+    }
+    if (verb == PG_VERB_FEED_QUARTER || verb == PG_VERB_FEED_HALF ||
+        verb == PG_VERB_FEED_FULL) {
+        fx->tally_feeds += 1u;
+    }
 
     switch (verb) {
     case PG_VERB_CHECK_SOIL:
@@ -452,6 +461,7 @@ void pg_feedback_watch(pg_state *state)
             pg_fx_burst(fx, PG_PARTICLE_SPARK, CROWN_X, CROWN_Y, 28);
             fx->flash = 1.0f;
         } else if (leaves > fx->seen_leaves) {
+            fx->tally_leaves += (uint32_t)(leaves - fx->seen_leaves);
             pg_fx_note(fx, (uint8_t)PG_TONE_GOOD, 0xffu, "A new leaf",
                        "A new leaf is unfurling. Its size and colour are set "
                        "by the light it grows in now.");

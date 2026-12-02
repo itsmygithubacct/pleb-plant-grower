@@ -83,6 +83,10 @@ typedef struct pg_ui_state {
 /* The toolbar slot under a logical point, or -1. */
 int pg_ui_toolbar_hit(int x, int y);
 
+/* The keys card, over whatever is on screen. */
+void pg_ui_draw_help_card(ki_td_soft_renderer *renderer,
+                          const ki_td_view *view);
+
 /* The verb a toolbar slot applies; PG_TOOLBAR_SLOTS - 1 is "more", which
  * opens the full list and returns 0xff here. */
 uint8_t pg_ui_toolbar_verb(int slot);

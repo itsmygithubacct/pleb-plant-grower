@@ -79,6 +79,13 @@ typedef struct pg_fx {
     uint8_t seen_health;
     uint8_t seen_spathe;
     uint8_t seen_vines;
+
+    /* Running tallies for the Records screen. The host reads them and
+     * folds the difference into the profile; nothing here is saved. */
+    uint32_t tally_actions;
+    uint32_t tally_waterings;
+    uint32_t tally_feeds;
+    uint32_t tally_leaves;
 } pg_fx;
 
 /* Reset everything, seeding the particle generator. */
