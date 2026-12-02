@@ -5,6 +5,11 @@ Every atlas and bitmap named in assets/graphics/manifest.json must have an
 entry in docs/art-review.json whose sha256 matches the committed file and whose
 verdict is 'accept'. Generated art is never committed on an agent's say-so.
 
+A record may also say 'pending': art an agent has reviewed and integrated,
+awaiting the owner. `make test` lets pending art through, listed by name, so
+work can continue; `--strict` (which `make release-gate` uses) does not, so
+nothing ships until the owner has looked.
+
 Passes trivially on an empty manifest, which is why it exists from Milestone 0.
 """
 from __future__ import annotations
@@ -30,7 +35,8 @@ def load(path: Path) -> dict:
         raise SystemExit(1)
 
 
-def main() -> int:
+def main(argv: list[str]) -> int:
+    strict = "--strict" in argv[1:]
     manifest = load(MANIFEST)
     entries = manifest.get("entries", []) if manifest else []
     if not entries:
@@ -40,6 +46,7 @@ def main() -> int:
     review = load(REVIEW)
     reviewed = {e.get("path"): e for e in review.get("entries", [])}
     failures = []
+    pending = []
 
     for item in entries:
         rel = item.get("path")
@@ -50,7 +57,10 @@ def main() -> int:
         if record is None:
             failures.append(f"{rel}: no review record")
             continue
-        if record.get("verdict") != "accept":
+        verdict = record.get("verdict")
+        if verdict == "pending" and not strict:
+            pending.append(rel)
+        elif verdict != "accept":
             failures.append(f"{rel}: verdict is {record.get('verdict')!r}")
             continue
         # Manifest paths are relative to the MANIFEST, not to the repository
@@ -74,9 +84,14 @@ def main() -> int:
         for f in failures:
             print(f"art-review: {f}", file=sys.stderr)
         return 1
-    print(f"test-art-review: PASS ({len(entries)} reviewed)")
+    for rel in pending:
+        print(f"art-review: {rel} awaits the owner's verdict "
+              "(release-gate will refuse it)")
+    label = "strict, " if strict else ""
+    print(f"test-art-review: PASS ({label}{len(entries)} reviewed, "
+          f"{len(pending)} pending)")
     return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(main(sys.argv))

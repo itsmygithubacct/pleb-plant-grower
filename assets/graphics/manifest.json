@@ -342,6 +342,30 @@
       "masters": [
         "source/steamy-bath-front-chroma.png"
       ]
+    },
+    {
+      "path": "atlases/icons.png",
+      "kind": "sheet-atlas",
+      "columns": 4,
+      "rows": 4,
+      "cell_width": 64,
+      "cell_height": 64,
+      "alpha_required": true,
+      "sha256": "280c5c6cc321340292cce5c98a4c0e23c29e16b9349b82d0179e51865b43b452",
+      "masters": [
+        "source/icons-chroma.png"
+      ]
+    },
+    {
+      "path": "backgrounds/greenhouse/greenhouse.png",
+      "kind": "backdrop-plate",
+      "width": 1920,
+      "height": 1080,
+      "alpha_required": false,
+      "sha256": "4584e4f972ddf80ab85db6c9caf37525d535719c9db35f58490ca82f0bf20652",
+      "masters": [
+        "source/background-greenhouse.png"
+      ]
     }
   ]
 }

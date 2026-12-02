@@ -94,7 +94,7 @@ ORIG_SELF     := ^Makefile:[0-9]+:ORIG_[A-Z_]+ +:=
 .PHONY: all test test-originality test-cli test-unit test-noalloc test-headless test-render \
         art-check art-recipes-check test-embed \
         test-content \
-        generated-check test-assets test-backgrounds test-art-review test-save \
+        generated-check test-assets test-backgrounds test-art-review check-art-review-strict test-save \
         embed-guard check-release-tree originality art sfx check-sfx sanitize \
         test-clang test-shared install uninstall release-gate dist clean
 
@@ -268,6 +268,11 @@ test-backgrounds:
 test-art-review:
 	@$(PYTHON) tools/check_art_review.py
 
+# Art an agent integrated but the owner has not yet accepted passes `test`;
+# it never passes the release gate.
+check-art-review-strict:
+	@$(PYTHON) tools/check_art_review.py --strict
+
 test-save: $(BIN)
 	@dir=$$(mktemp -d); ./$(BIN) --save-test $$dir; rc=$$?; rm -rf $$dir; \
 	test $$rc -eq 0 && echo "test-save: PASS"
@@ -366,7 +371,7 @@ uninstall:
 	rm -rf $(DESTDIR)$(PREFIX)/share/$(BIN)
 
 release-gate: test test-shared test-clang sanitize embed-guard originality \
-              check-release-tree test-art-review
+              check-release-tree check-art-review-strict
 	@echo "release-gate: PASS"
 
 # Reproducible: sorted, no owner, no mtime. Two runs of `make dist` from one

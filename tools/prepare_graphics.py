@@ -400,6 +400,9 @@ SHEETS = {
     "pots":   {"columns": 4, "rows": 4, "cell": (176, 96),  "key": (255, 0, 255)},
     "tools":  {"columns": 4, "rows": 4, "cell": (64, 64),   "key": (255, 0, 255)},
     "decals": {"columns": 4, "rows": 4, "cell": (64, 64),   "key": (255, 0, 255)},
+    # Interface emblems for the menus and HUD: stars, the lock, sun and
+    # moon, the notebook, and so on (pg_icon_id in pg_state.h).
+    "icons":  {"columns": 4, "rows": 4, "cell": (64, 64),   "key": (255, 0, 255)},
     # The peace lily's spathe is drawn apart from its body so a bloom can be
     # laid over any growth stage without reauthoring the plant; four stages
     # across, open and spent down.
@@ -620,7 +623,7 @@ def main(argv: list[str]) -> int:
                         choices=sorted(SPECIAL_STRIPS),
                         help="calathea-night")
     parser.add_argument("--sheet", action="append",
-                        choices=sorted(SHEETS), help="pots, tools or decals")
+                        choices=sorted(SHEETS), help="pots, tools, icons or decals")
     parser.add_argument("--check", action="store_true",
                         help="verify the built atlases match their masters "
                              "rather than rewriting them")

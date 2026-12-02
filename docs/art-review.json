@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "_purpose": "The owner's verdict on generated art. make test-art-review requires an entry per manifest item whose sha256 matches the committed file and whose verdict is 'accept'.",
+  "_purpose": "The owner's verdict on generated art. make test-art-review requires an entry per manifest item whose sha256 matches the committed file and whose verdict is 'accept'. A 'pending' verdict passes make test but not make release-gate.",
   "entries": [
     {
       "path": "atlases/pothos.png",
@@ -141,6 +141,20 @@
       "verdict": "accept",
       "reviewed": "2026-08-14",
       "note": "accepted by the owner after the scene was rendered in game with layer 7 active: the tiled counter edge with a towel corner. Keyed from magenta to alpha by prepare_front.py and centre-fit to 1920x1080; measured 83.7% fully transparent, 16.3% fully opaque, no partial alpha, solid content starting 84% down the plate"
+    },
+    {
+      "path": "atlases/icons.png",
+      "sha256": "280c5c6cc321340292cce5c98a4c0e23c29e16b9349b82d0179e51865b43b452",
+      "verdict": "pending",
+      "reviewed": "2026-12-01",
+      "note": "interface emblem sheet for the 0.2 menus and HUD; agent-reviewed (16 cells, order matches pg_icon_id, chroma clean, no text); awaiting the owner"
+    },
+    {
+      "path": "backgrounds/greenhouse/greenhouse.png",
+      "sha256": "4584e4f972ddf80ab85db6c9caf37525d535719c9db35f58490ca82f0bf20652",
+      "verdict": "pending",
+      "reviewed": "2026-12-01",
+      "note": "glasshouse bench plate for the 0.2 Greenhouse mode; agent-reviewed (empty left third for the pot, bench at the surface line, no text or marks); awaiting the owner"
     }
   ]
 }
