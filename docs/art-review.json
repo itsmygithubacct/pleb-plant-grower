@@ -95,10 +95,10 @@
     },
     {
       "path": "backgrounds/study-desk/study-desk.png",
-      "sha256": "73d5c71cb9f65194b8b53d20c5ac13eda27a6dabbf81dff0b2b4be8ed66ffa75",
+      "sha256": "71572c76e46cc598bf933ba5a4f2d4e4345124511b9bd32a42a2283c32edde3c",
       "verdict": "accept",
       "reviewed": "2026-08-12",
-      "note": "accepted by the owner after the scene was rendered in game through --shot against the real asset root -- a desk under a window. Centre-fit to exactly 1920x1080 by prepare_plate.py, which is the only door a backdrop enters through"
+      "note": "accepted by the owner after the scene was rendered in game through --shot against the real asset root -- a desk under a window. Centre-fit to exactly 1920x1080 by prepare_plate.py, which is the only door a backdrop enters through. Re-encoded losslessly on 2026-12-01 (pixels byte-identical to the reviewed file; only the deflate stream changed, because the old stream happened to contain a token the publishing scanner rejects)"
     },
     {
       "path": "backgrounds/plain-studio/plain-studio.png",

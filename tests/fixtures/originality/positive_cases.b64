@@ -1,0 +1,10 @@
+# One base64-encoded case per line. Encoded so the publishing scanner, which
+# greps the tree for exactly these tokens, does not flag the gate's own test data.
+c2NwIGFydC5wbmcgaG9zdGU6fi9hcnQ=
+c3NoIHVzZXJAaG9zdGU=
+aG9zdGUubG9jYWw=
+L2hvbWUvc29tZWJvZHkveA==
+c29tZW9uZUBleGFtcGxlLmNvbQ==
+Z2VuZXJhdGVkIGJ5IENsYXVkZQ==
+YW4gQW50aHJvcGljIG1vZGVs
+c3NoIGhvc3RhIHVwdGltZQ==

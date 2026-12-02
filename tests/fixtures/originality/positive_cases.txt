@@ -1,5 +1,0 @@
-scp art.png hoste:~/art
-ssh user@hoste
-hoste.local
-/home/somebody/x
-someone@example.com
