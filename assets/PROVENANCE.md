@@ -25,8 +25,15 @@ text with the soft-raster bitmap faces.
 | `assets/sfx/*.wav` (20 cues) | `tools/gen_sfx.py`, integer synthesis | `make check-sfx` regenerates every cue and compares against `docs/audio-provenance.json` |
 | `assets/graphics/atlases/ui-skin.png`, `glyphs.png`, `particles.png` | `tools/gen_art.py` | `make art-check` (part of `make test`) rebuilds and compares |
 
-Both generators are original work of this repository, MIT-licensed with the
-rest of it.
+**Music.** The four music loops are not files at all. Each is an original
+eight-bar composition, written as chords, bass notes and melody in
+`src/pg_music.c`. At run time it is synthesized by the vendored
+chip-sequencer (MIT), which runs as a generator on the mixer. `make test`
+checks that every loop is valid, audible, kept below full scale, and
+renders identically each time (`tests/test_music.c`).
+
+These generators and compositions are original work of this repository,
+MIT-licensed with the rest of it.
 
 ## 2. Model-generated images
 

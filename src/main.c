@@ -15,6 +15,7 @@
 #include "pg_actions.h"
 #include "pg_advice.h"
 #include "pg_feedback.h"
+#include "pg_music.h"
 #include "pg_profile.h"
 #include "pg_shell.h"
 #include "pg_audio.h"
@@ -191,6 +192,7 @@ static int cmd_render_test(int extra, char **args)
  * not fail to open because pulseaudio is not running.
  */
 #define PG_AUDIO_CUE_COUNT ((uint32_t)PG_AUDIO_KIND_COUNT)
+#define PG_AUDIO_SAMPLE_RATE 44100u
 
 static kilix_game_audio_cue_spec PG_CUE_SPECS[PG_AUDIO_KIND_COUNT];
 static char PG_CUE_PATHS[PG_AUDIO_KIND_COUNT][48];
@@ -232,6 +234,9 @@ static bool audio_start(kilix_game_audio *audio, const char *asset_root,
     options.start_mixer = !offline;
     options.require_mixer = false;
     options.mixer.offline = offline;
+    /* Pinned rather than defaulted: the music generator must run at exactly
+     * the mixer's rate, and pcm-mixer offers no way to read it back. */
+    options.mixer.sample_rate = PG_AUDIO_SAMPLE_RATE;
     return kilix_game_audio_init(audio, &options, error, error_size);
 }
 
@@ -352,6 +357,9 @@ typedef struct pg_app {
     pg_render_result result;
     uint32_t music_scene;
     bool audio_open;
+    chipseq seq;                 /* the music: a generator on the mixer */
+    bool seq_open;
+    float music_gain;            /* last gain handed to the sequencer */
     int64_t last_advance_wall_s;
     uint64_t tick;
     bool store_open;
@@ -382,6 +390,19 @@ static bool app_start(kilix_game_host *host, void *user)
     app->audio_open = audio_start(&app->audio, asset_root, false, error,
                                   sizeof error);
     app->music_scene = (uint32_t)PG_MUSIC_SCENE_COUNT;
+    app->music_gain = -1.0f;
+    /* Music is synthesized live by chip-sequencer, pulled by the mixer's
+     * thread through its generator hook. No mixer, no music, no error. */
+    if (app->audio_open && kilix_game_audio_is_running(&app->audio)) {
+        chipseq_options options;
+        chipseq_options_init(&options);
+        options.sample_rate = PG_AUDIO_SAMPLE_RATE;
+        if (chipseq_init(&app->seq, &options)) {
+            app->seq_open = true;
+            pcmmix_set_generator(&app->audio.mixer, chipseq_generator,
+                                 &app->seq);
+        }
+    }
     app->store_open = pg_store_open(&app->store, NULL);
     pg_settings_defaults(&app->settings);
     pg_profile_defaults(&app->profile);
@@ -537,7 +558,22 @@ static bool app_step(kilix_game_host *host, void *user, double step_seconds)
         scene = pg_shell_music(&app->shell);
         if (scene != app->music_scene) {
             app->music_scene = scene;
-            (void)kilix_game_audio_set_scene(&app->audio, scene);
+            if (app->seq_open && pg_music_song(scene) != NULL) {
+                char error[96];
+                (void)chipseq_music_play(&app->seq, pg_music_song(scene),
+                                         true, error, sizeof error);
+            }
+        }
+        if (app->seq_open) {
+            float gain = PG_MUSIC_BASE_GAIN *
+                         ((float)app->settings.master_gain_l /
+                          (float)PG_LEVEL_MAX) *
+                         ((float)app->settings.music_gain_l /
+                          (float)PG_LEVEL_MAX);
+            if (gain != app->music_gain) {
+                app->music_gain = gain;
+                (void)chipseq_music_set_volume(&app->seq, gain);
+            }
         }
         kilix_game_audio_update(&app->audio, (float)step_seconds);
     }
@@ -594,7 +630,13 @@ static void app_stop(kilix_game_host *host, void *user)
         pg_store_close(&app->store);
     }
     if (app->audio_open) {
+        /* Order matters: the mixer's thread is joined first, so the
+         * generator can no longer run when the sequencer goes away. */
         kilix_game_audio_shutdown(&app->audio);
+    }
+    if (app->seq_open) {
+        chipseq_shutdown(&app->seq);
+        app->seq_open = false;
     }
     if (app->graphics_open) {
         pg_graphics_shutdown(&app->graphics);
