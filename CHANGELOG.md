@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+### Fixed
+
+- Starting in a terminal that is still opening its tab no longer fails:
+  the graphics probe waits three seconds and runs once more when the
+  reply comes late, so `kilix games play` reaches the title screen.
+- A terminal without Kitty graphics gets a message instead of a silent exit.
+
 ## 0.2.0 — 2026-12-01
 
 The overhaul: from a simulation with a screen to a game.

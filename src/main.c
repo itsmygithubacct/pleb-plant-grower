@@ -1062,6 +1062,7 @@ static int run_game(bool headless, uint64_t max_frames)
     static kilix_game_host host;
     kilix_game_host_options options;
     kilix_game_host_callbacks callbacks;
+    int rc;
 
     memset(&app, 0, sizeof app);
     kilix_game_host_options_init(&options);
@@ -1083,7 +1084,23 @@ static int run_game(bool headless, uint64_t max_frames)
     callbacks.render = app_render;
     callbacks.stop = app_stop;
 
-    return kilix_game_host_run(&host, &options, &callbacks, &app);
+    /* A terminal that is still opening its tab can answer the graphics
+     * probe late: wait longer, then start once more, so a late reply
+     * still counts instead of ending the game before it starts. */
+    options.terminal.framebuffer.probe_timeout_ms = 3000;
+    rc = kilix_game_host_run(&host, &options, &callbacks, &app);
+    if (rc != EXIT_SUCCESS && host.terminal_errno == ENOTSUP &&
+        host.suspension_count == 0)
+        rc = kilix_game_host_run(&host, &options, &callbacks, &app);
+    if (rc != EXIT_SUCCESS && host.terminal_errno != 0 &&
+        host.suspension_count == 0)
+        (void)fprintf(stderr,
+                      "pleb-plant-grower: cannot start in this terminal: %s\n"
+                      "Run it in a Kitty-graphics terminal (Kilix, kitty).\n",
+                      host.terminal_errno == ENOTSUP
+                          ? "no Kitty graphics support"
+                          : strerror(host.terminal_errno));
+    return rc;
 }
 
 static int cmd_headless(int extra, char **args)
