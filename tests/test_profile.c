@@ -10,6 +10,7 @@
 #if !defined(_XOPEN_SOURCE)
 #define _XOPEN_SOURCE 700
 #endif
+#include "pg_pad.h"
 #include "pg_profile.h"
 
 #include "pg_save.h"
@@ -39,6 +40,7 @@ static void sample(pg_profile *profile)
     profile->reduce_motion = true;
     profile->backdrop_auto = false;
     profile->speed = (uint8_t)PG_SPEED_HURRIED;
+    profile->pad_layout = (uint8_t)PG_PAD_LAYOUT_SWAPPED;
     profile->sessions = 12u;
     profile->seconds_played = 98765u;
     profile->actions = 4321u;
@@ -91,6 +93,39 @@ static bool test_codec(void)
     /* An insane profile is never written. */
     in.speed = 9u;
     CHECK(!pg_profile_encode(&in, bytes, sizeof bytes, &size));
+    in.speed = (uint8_t)PG_SPEED_HURRIED;
+    in.pad_layout = 2u;
+    CHECK(!pg_profile_encode(&in, bytes, sizeof bytes, &size));
+    return true;
+}
+
+/* A v1 record (0.2.0 to 0.2.3) is the v2 record without the pad layout
+ * byte after the three preferences. It still loads, everything kept, with
+ * the standard layout. */
+static bool test_v1(void)
+{
+    pg_profile in;
+    pg_profile out;
+    uint8_t v2[PG_PROFILE_MAX_PAYLOAD];
+    uint8_t v1[PG_PROFILE_MAX_PAYLOAD];
+    size_t size = 0u;
+
+    sample(&in);
+    CHECK(pg_profile_encode(&in, v2, sizeof v2, &size));
+    CHECK(v2[0] == 2u && v2[1] == 0u && v2[2] == 0u && v2[3] == 0u);
+    CHECK(v2[7] == (uint8_t)PG_PAD_LAYOUT_SWAPPED);
+    v1[0] = 1u;
+    memcpy(v1 + 1, v2 + 1, 6u);
+    memcpy(v1 + 7, v2 + 8, size - 8u);
+    pg_profile_defaults(&out);
+    CHECK(pg_profile_decode(&out, v1, size - 1u));
+    CHECK(out.pad_layout == (uint8_t)PG_PAD_LAYOUT_STANDARD);
+    in.pad_layout = (uint8_t)PG_PAD_LAYOUT_STANDARD;
+    CHECK(memcmp(&in, &out, sizeof in) == 0);
+    /* The sizes are not interchangeable between versions. */
+    CHECK(!pg_profile_decode(&out, v1, size));
+    v2[0] = 1u;
+    CHECK(!pg_profile_decode(&out, v2, size));
     return true;
 }
 
@@ -184,6 +219,7 @@ int main(void)
     int failures = 0;
 
     if (!test_codec()) failures += 1;
+    if (!test_v1()) failures += 1;
     if (!test_store()) failures += 1;
     if (!test_bookkeeping()) failures += 1;
     if (failures != 0) {

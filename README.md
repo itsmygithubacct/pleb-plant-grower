@@ -99,7 +99,8 @@ Run it in a Kitty-protocol terminal such as Kilix, kitty, Ghostty or WezTerm.
 Everything works with the keyboard alone, everything can be clicked, and a
 gamepad works too: stick or d-pad to move, bottom face button to confirm,
 right to go back, left for the action list, top to check the soil, bumpers
-to page, start to pause.
+to page, start to pause. Settings → Pad buttons swaps confirm and back
+("Right confirms") for pads that expect it.
 The toolbar along the bottom holds the common verbs; hover one to see what
 it does.
 
@@ -128,7 +129,8 @@ Every other verb — a sip, a bottom-soak, a flush, the water source, feed
 strength, moving it, taking a cutting, treating pests — is on the action list.
 
 Settings cover master, music and effects volume, the backdrop, plant faces,
-reduced motion (no shake or sway, and fewer particles) and the Greenhouse clock speed.
+reduced motion (no shake or sway, and fewer particles), the Greenhouse clock
+speed and the gamepad's confirm button.
 
 ## How it works
 

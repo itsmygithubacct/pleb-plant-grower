@@ -21,6 +21,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   mood fades the old loop out before the next one starts instead of cutting
   it off.
 - `make music-bounce` renders each loop to `build/music/<scene>.wav`.
+- **Pad buttons** in Settings: "Right confirms" swaps the bottom and right
+  face buttons (confirm and back) for pads and players that expect it. It
+  is kept in the profile, which moves to v2; a v1 profile still loads,
+  with the standard layout.
 
 ### Fixed
 

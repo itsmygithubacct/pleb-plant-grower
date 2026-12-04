@@ -4,6 +4,7 @@
  */
 #include "pg_profile.h"
 
+#include "pg_pad.h"
 #include "pg_state.h"
 
 #include "kilix_state_codec.h"
@@ -20,7 +21,7 @@ void pg_profile_defaults(pg_profile *profile)
     profile->speed = (uint8_t)PG_SPEED_BRISK;
 }
 
-size_t pg_profile_encoded_size(void)
+static size_t encoded_size_v1(void)
 {
     return 4u                                   /* version          */
          + 3u                                   /* three prefs      */
@@ -28,11 +29,17 @@ size_t pg_profile_encoded_size(void)
          + (size_t)PG_COMMISSION_COUNT * 5u;    /* stars + score    */
 }
 
+size_t pg_profile_encoded_size(void)
+{
+    return encoded_size_v1() + 1u;              /* + pad_layout     */
+}
+
 static bool profile_is_sane(const pg_profile *profile)
 {
     size_t index;
 
     if (profile->speed >= (uint8_t)PG_SPEED_COUNT) return false;
+    if (profile->pad_layout >= (uint8_t)PG_PAD_LAYOUT_COUNT) return false;
     for (index = 0u; index < (size_t)PG_COMMISSION_COUNT; ++index) {
         if (profile->best_stars[index] > 3u) return false;
     }
@@ -65,7 +72,8 @@ bool pg_profile_encode(const pg_profile *profile, uint8_t *bytes,
     ok = kilixstate_write_u32(&writer, PG_PROFILE_VERSION)
       && kilixstate_write_bool(&writer, profile->reduce_motion)
       && kilixstate_write_bool(&writer, profile->backdrop_auto)
-      && kilixstate_write_u8(&writer, profile->speed);
+      && kilixstate_write_u8(&writer, profile->speed)
+      && kilixstate_write_u8(&writer, profile->pad_layout);
     for (index = 0u; ok && index < PG_PROFILE_TALLIES; ++index) {
         ok = kilixstate_write_u32(&writer, tallies[index]);
     }
@@ -80,7 +88,8 @@ bool pg_profile_encode(const pg_profile *profile, uint8_t *bytes,
     return true;
 }
 
-static bool decode_profile_v1(kilixstate_reader *reader, void *context)
+static bool decode_profile(kilixstate_reader *reader, void *context,
+                           bool v2)
 {
     pg_profile *output = (pg_profile *)context;
     pg_profile candidate;
@@ -102,6 +111,7 @@ static bool decode_profile_v1(kilixstate_reader *reader, void *context)
     ok = kilixstate_read_bool(reader, &candidate.reduce_motion)
       && kilixstate_read_bool(reader, &candidate.backdrop_auto)
       && kilixstate_read_u8(reader, &candidate.speed);
+    if (ok && v2) ok = kilixstate_read_u8(reader, &candidate.pad_layout);
     for (index = 0u; ok && index < PG_PROFILE_TALLIES; ++index) {
         ok = kilixstate_read_u32(reader, tallies[index]);
     }
@@ -117,16 +127,30 @@ static bool decode_profile_v1(kilixstate_reader *reader, void *context)
     return true;
 }
 
+static bool decode_profile_v1(kilixstate_reader *reader, void *context)
+{
+    return decode_profile(reader, context, false);
+}
+
+static bool decode_profile_v2(kilixstate_reader *reader, void *context)
+{
+    return decode_profile(reader, context, true);
+}
+
 bool pg_profile_decode(pg_profile *profile, const uint8_t *bytes, size_t size)
 {
-    kilixstate_migration migrations[1];
+    kilixstate_migration migrations[2];
 
     if (profile == NULL || (bytes == NULL && size != 0u)) return false;
-    migrations[0].version = PG_PROFILE_VERSION;
-    migrations[0].payload_size = pg_profile_encoded_size();
+    migrations[0].version = UINT32_C(1);
+    migrations[0].payload_size = encoded_size_v1();
     migrations[0].require_zero_tail = false;
     migrations[0].decode = decode_profile_v1;
-    return kilixstate_migrate(bytes, size, migrations, 1u, profile, NULL) ==
+    migrations[1].version = PG_PROFILE_VERSION;
+    migrations[1].payload_size = pg_profile_encoded_size();
+    migrations[1].require_zero_tail = false;
+    migrations[1].decode = decode_profile_v2;
+    return kilixstate_migrate(bytes, size, migrations, 2u, profile, NULL) ==
            KILIXSTATE_CODEC_OK;
 }
 

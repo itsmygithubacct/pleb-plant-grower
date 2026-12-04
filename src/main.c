@@ -517,6 +517,7 @@ static bool app_step(kilix_game_host *host, void *user, double step_seconds)
 {
     pg_app *app = (pg_app *)user;
 
+    app->pads.map.layout = app->profile.pad_layout;
     pg_term_pads_poll(&app->pads, &app->input);
     pg_shell_step(&app->shell, &app->input, step_seconds);
     pg_term_input_reset(&app->input);

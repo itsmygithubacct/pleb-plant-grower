@@ -10,6 +10,7 @@
 #include "pg_audio.h"
 #include "pg_content.h"
 #include "pg_feedback.h"
+#include "pg_pad.h"
 #include "pg_plant.h"
 #include "pg_render.h"
 #include "pg_scene.h"
@@ -113,7 +114,7 @@ static const char *const PAUSE_GREENHOUSE[] = {
 };
 static const pg_menu_box PAUSE_BOX = { 180.0f, 92.0f, 120.0f, 14.0f };
 
-#define PG_SETTINGS_ROWS 8u
+#define PG_SETTINGS_ROWS 9u
 static const pg_menu_box SETTINGS_BOX = { 110.0f, 58.0f, 260.0f, 16.0f };
 
 static const pg_menu_box COMMISSION_BOX = { 16.0f, 44.0f, 176.0f, 18.0f };
@@ -310,6 +311,13 @@ static void settings_change(pg_shell *shell, size_t row, int delta)
         speed = ((speed % (int)PG_SPEED_COUNT) + (int)PG_SPEED_COUNT) %
                 (int)PG_SPEED_COUNT;
         shell->profile->speed = (uint8_t)speed;
+        break;
+    }
+    case 7: {
+        int layout = (int)shell->profile->pad_layout + delta;
+        layout = ((layout % (int)PG_PAD_LAYOUT_COUNT) +
+                  (int)PG_PAD_LAYOUT_COUNT) % (int)PG_PAD_LAYOUT_COUNT;
+        shell->profile->pad_layout = (uint8_t)layout;
         break;
     }
     default:
@@ -1090,7 +1098,7 @@ static void draw_settings(pg_shell *shell, ki_td_soft_renderer *renderer,
 {
     static const char *const LABELS[PG_SETTINGS_ROWS] = {
         "Volume", "Music", "Sound effects", "Room", "Plant faces",
-        "Reduce motion", "Greenhouse speed", "Done"
+        "Reduce motion", "Greenhouse speed", "Pad buttons", "Done"
     };
     const pg_settings *s = shell->settings;
     const pg_profile *p = shell->profile;
@@ -1147,6 +1155,8 @@ static void draw_settings(pg_shell *shell, ki_td_soft_renderer *renderer,
                                p->reduce_motion ? "On" : "Off"); break;
         case 6: (void)snprintf(value, sizeof value, "%s",
                                pg_speed_name(p->speed)); break;
+        case 7: (void)snprintf(value, sizeof value, "%s",
+                               pg_pad_layout_name(p->pad_layout)); break;
         default: break;
         }
         if (value[0] != '\0') {

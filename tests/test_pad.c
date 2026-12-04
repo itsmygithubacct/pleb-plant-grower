@@ -4,8 +4,10 @@
  * pg_pad turns kitty-input gamepad events into the pg_input the keyboard
  * fills. Checked here: every button, the stick and d-pad with the dead
  * zone, hold-to-repeat timing, that a pad's resting state on connecting
- * never acts, and that releases do nothing. Then a pad alone walks the
- * title menu down to the Greenhouse and opens it.
+ * never acts, and that releases do nothing. The "Right confirms" layout
+ * (0.2.4) swaps the two face buttons and nothing else. Then a pad alone
+ * walks the title menu down to the Greenhouse and opens it, in both
+ * layouts.
  */
 #include "pg_pad.h"
 #include "pg_profile.h"
@@ -97,6 +99,57 @@ static bool test_buttons(void)
     e = ev(KITTYIN_GAMEPAD_BUTTON, 0u, 1, true);
     pg_pad_event(&pad, &e, 0, &in);
     CHECK(!in.confirm && !in.any_key);
+    return true;
+}
+
+/* The "Right confirms" layout swaps the two face buttons and nothing
+ * else; an out-of-range layout falls back to the standard one. */
+static bool test_layout(void)
+{
+    static const uint8_t OTHERS[] = { 2u, 3u, 4u, 5u, 6u, 7u };
+    pg_pad standard;
+    pg_pad swapped;
+    pg_input a;
+    pg_input b;
+    kittyin_gamepad_event e;
+    size_t index;
+
+    CHECK(strcmp(pg_pad_layout_name(PG_PAD_LAYOUT_STANDARD),
+                 "Bottom confirms") == 0);
+    CHECK(strcmp(pg_pad_layout_name(PG_PAD_LAYOUT_SWAPPED),
+                 "Right confirms") == 0);
+    pg_pad_init(&swapped);
+    CHECK(swapped.layout == (uint8_t)PG_PAD_LAYOUT_STANDARD);
+    swapped.layout = (uint8_t)PG_PAD_LAYOUT_SWAPPED;
+
+    a = blank();
+    e = ev(KITTYIN_GAMEPAD_BUTTON, 1u, 1, false);       /* right face */
+    pg_pad_event(&swapped, &e, 0, &a);
+    CHECK(a.confirm && !a.cancel && a.any_key);
+    a = blank();
+    e = ev(KITTYIN_GAMEPAD_BUTTON, 0u, 1, false);       /* bottom face */
+    pg_pad_event(&swapped, &e, 0, &a);
+    CHECK(a.cancel && !a.confirm);
+    a = blank();
+    e = ev(KITTYIN_GAMEPAD_BUTTON, 1u, 0, false);       /* a release */
+    pg_pad_event(&swapped, &e, 0, &a);
+    CHECK(!a.confirm && !a.any_key);
+
+    pg_pad_init(&standard);
+    for (index = 0u; index < sizeof OTHERS; ++index) {
+        a = blank();
+        b = blank();
+        e = ev(KITTYIN_GAMEPAD_BUTTON, OTHERS[index], 1, false);
+        pg_pad_event(&standard, &e, 0, &a);
+        pg_pad_event(&swapped, &e, 0, &b);
+        CHECK(memcmp(&a, &b, sizeof a) == 0);
+    }
+
+    swapped.layout = 9u;
+    a = blank();
+    e = ev(KITTYIN_GAMEPAD_BUTTON, 0u, 1, false);
+    pg_pad_event(&swapped, &e, 0, &a);
+    CHECK(a.confirm && swapped.layout == (uint8_t)PG_PAD_LAYOUT_STANDARD);
     return true;
 }
 
@@ -220,12 +273,27 @@ static bool test_shell(void)
     pg_pad_event(&pad, &e, now, &in);
     pg_shell_step(&SHELL, &in, 1.0 / 60.0);
     CHECK(SHELL.screen == PG_SHELL_TITLE);
+
+    /* With "Right confirms" the same walk uses the other face buttons. */
+    PROFILE.pad_layout = (uint8_t)PG_PAD_LAYOUT_SWAPPED;
+    pad.layout = PROFILE.pad_layout;
+    in = blank();
+    e = ev(KITTYIN_GAMEPAD_BUTTON, 1u, 1, false);
+    pg_pad_event(&pad, &e, now, &in);
+    pg_shell_step(&SHELL, &in, 1.0 / 60.0);
+    CHECK(SHELL.screen == PG_SHELL_COMMISSIONS);
+    in = blank();
+    e = ev(KITTYIN_GAMEPAD_BUTTON, 0u, 1, false);
+    pg_pad_event(&pad, &e, now, &in);
+    pg_shell_step(&SHELL, &in, 1.0 / 60.0);
+    CHECK(SHELL.screen == PG_SHELL_TITLE);
     return true;
 }
 
 int main(void)
 {
-    if (!test_buttons() || !test_stick() || !test_shell()) {
+    if (!test_buttons() || !test_layout() || !test_stick() ||
+        !test_shell()) {
         (void)fprintf(stderr, "pad: FAILED\n");
         return 1;
     }

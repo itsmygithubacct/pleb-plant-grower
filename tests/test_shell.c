@@ -14,6 +14,7 @@
  *   - Nothing a commission or the demo does reaches the home plant.
  *   - Rendering every screen at an odd terminal size never fails.
  */
+#include "pg_pad.h"
 #include "pg_shell.h"
 
 #include "pg_save.h"
@@ -190,6 +191,14 @@ static bool test_settings(void)
     CHECK(pg_shell_backdrop(&SHELL) == NULL);
     frame(right);
     CHECK(SETTINGS.backdrops_enabled && PROFILE.backdrop_auto);
+    /* Row 7, Pad buttons: right swaps the layout, right again restores. */
+    press_down(4);
+    CHECK(SHELL.settings_menu.selected == 7u);
+    CHECK(PROFILE.pad_layout == (uint8_t)PG_PAD_LAYOUT_STANDARD);
+    frame(right);
+    CHECK(PROFILE.pad_layout == (uint8_t)PG_PAD_LAYOUT_SWAPPED);
+    frame(right);
+    CHECK(PROFILE.pad_layout == (uint8_t)PG_PAD_LAYOUT_STANDARD);
     press_cancel();
     CHECK(SHELL.screen == PG_SHELL_TITLE);
     return true;

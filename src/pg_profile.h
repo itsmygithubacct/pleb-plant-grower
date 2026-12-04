@@ -27,7 +27,9 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define PG_PROFILE_VERSION UINT32_C(1)
+/* v2 (0.2.4) adds pad_layout. A v1 record still loads, with the standard
+ * layout. */
+#define PG_PROFILE_VERSION UINT32_C(2)
 #define PG_PROFILE_MAX_PAYLOAD 512u
 
 typedef struct pg_profile {
@@ -35,6 +37,7 @@ typedef struct pg_profile {
     bool reduce_motion;          /* no sway, shake, flash or card bob      */
     bool backdrop_auto;          /* the room follows the plant's spot      */
     uint8_t speed;               /* the Greenhouse speed last chosen       */
+    uint8_t pad_layout;          /* a pg_pad_layout (v2)                   */
 
     /* lifetime tallies */
     uint32_t sessions;
@@ -54,12 +57,12 @@ typedef struct pg_profile {
 
 void pg_profile_defaults(pg_profile *profile);
 
-/* The encoded size of a v1 record. */
+/* The encoded size of a current (v2) record. */
 size_t pg_profile_encoded_size(void);
 
 bool pg_profile_encode(const pg_profile *profile, uint8_t *bytes,
                        size_t capacity, size_t *written);
-/* False (and `profile` untouched) for anything that is not a sane v1
+/* False (and `profile` untouched) for anything that is not a sane v1 or v2
  * record. */
 bool pg_profile_decode(pg_profile *profile, const uint8_t *bytes,
                        size_t size);

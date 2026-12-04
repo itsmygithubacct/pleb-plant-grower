@@ -48,9 +48,18 @@ static void axis(pg_pad *pad, uint8_t control, int16_t value,
     }
 }
 
-static void button(uint8_t control, pg_input *in)
+const char *pg_pad_layout_name(uint8_t layout)
+{
+    return layout == (uint8_t)PG_PAD_LAYOUT_SWAPPED ? "Right confirms"
+                                                    : "Bottom confirms";
+}
+
+static void button(uint8_t layout, uint8_t control, pg_input *in)
 {
     in->any_key = true;
+    if (layout == (uint8_t)PG_PAD_LAYOUT_SWAPPED && control <= 1u) {
+        control = (uint8_t)(1u - control);
+    }
     switch (control) {
     case 0u: in->confirm = true; break;
     case 1u: in->cancel = true; break;
@@ -68,6 +77,9 @@ void pg_pad_event(pg_pad *pad, const kittyin_gamepad_event *event,
                   int64_t now_ms, pg_input *in)
 {
     if (pad == NULL || event == NULL || in == NULL) return;
+    if (pad->layout >= (uint8_t)PG_PAD_LAYOUT_COUNT) {
+        pad->layout = (uint8_t)PG_PAD_LAYOUT_STANDARD;
+    }
     if (event->kind == KITTYIN_GAMEPAD_DISCONNECTED) {
         pad->dir_x = 0;
         pad->dir_y = 0;
@@ -87,7 +99,8 @@ void pg_pad_event(pg_pad *pad, const kittyin_gamepad_event *event,
     if (event->kind == KITTYIN_GAMEPAD_AXIS) {
         axis(pad, event->control, event->value, now_ms, in);
     } else if (event->kind == KITTYIN_GAMEPAD_BUTTON && event->value != 0) {
-        button(event->control, in);   /* presses only; releases do nothing */
+        /* Presses only; releases do nothing. */
+        button(pad->layout, event->control, in);
     }
 }
 

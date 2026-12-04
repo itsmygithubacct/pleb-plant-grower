@@ -15,6 +15,11 @@
  *   buttons 4 / 5 (bumpers) page up / down  button 6 (select)      help
  *   button 7 (start)        pause
  *   axes 0 / 1 (left stick) and 6 / 7 (d-pad): move, repeating while held.
+ *
+ * Since 0.2.4 Settings offers a second layout, "Right confirms", which
+ * swaps the bottom and right face buttons for players used to confirming
+ * with the right-hand one. Everything else stays where it is. The choice is
+ * kept in the profile (pg_profile.pad_layout).
  */
 #ifndef PG_PAD_H
 #define PG_PAD_H
@@ -32,7 +37,17 @@
 #define PG_PAD_REPEAT_DELAY_MS 380
 #define PG_PAD_REPEAT_EVERY_MS 140
 
+typedef enum pg_pad_layout {
+    PG_PAD_LAYOUT_STANDARD = 0,  /* bottom face confirms, right face backs */
+    PG_PAD_LAYOUT_SWAPPED = 1,   /* right face confirms, bottom face backs */
+    PG_PAD_LAYOUT_COUNT = 2
+} pg_pad_layout;
+
+/* The Settings label for a layout ("Bottom confirms", "Right confirms"). */
+const char *pg_pad_layout_name(uint8_t layout);
+
 typedef struct pg_pad {
+    uint8_t layout;          /* a pg_pad_layout; the frontend keeps it set */
     int8_t dir_x;            /* the held direction, -1, 0 or 1 */
     int8_t dir_y;
     int64_t repeat_at_ms;    /* when a held direction next repeats */
