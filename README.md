@@ -6,13 +6,13 @@ back to a week of care — or of neglect. It is rendered as a software RGBA
 framebuffer streamed through the Kitty graphics protocol: no SDL, no X11, no
 ncurses anywhere in the dependency graph.
 
-It reaches Kilix users embedded in
-[kilix-land](https://github.com/itsmygithubacct/kilix-land#readme): the
-conservatory room links this repository's library archive, and kilix-land
-installs on demand from the Kilix content catalog (`kilix games play
-kilix-land`). The Kilix for Windows companion also lists it as a standalone game
-(`pleb-plant-grower`, alias `plant-grower`). The game's own catalog row is prepared in
-`packaging/kilix-content.json` but not registered in the catalog.
+Kilix users can install and start it from the Kilix content catalog with
+`kilix games play pleb-plant-grower` (the first run clones and builds it;
+`--setup-only` installs without starting). The Kilix for Windows companion
+lists it too (`pleb-plant-grower`, alias `plant-grower`). It also lives
+embedded in [kilix-land](https://github.com/itsmygithubacct/kilix-land#readme):
+the conservatory room links this repository's library archive (`kilix games
+play kilix-land`). The catalog row's source is `packaging/kilix-content.json`.
 
 ![The title screen: a row of pots on a sunny shelf](docs/screenshots/title.png)
 
