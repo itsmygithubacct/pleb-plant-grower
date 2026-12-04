@@ -9,6 +9,7 @@ published.
 | Runtime file | Source | Processing |
 |---|---|---|
 | `assets/sfx/*.wav` (20 cues) | `tools/gen_sfx.py`, authored here | Integer synthesis, no libm and no floating point in any signal path. PCM mono 16-bit 44100 Hz, which is the only format pcm-mixer accepts. Hashes in `docs/audio-provenance.json`; `make check-sfx` regenerates and compares. |
+| Music (no file: four loops synthesized live) | `src/pg_music.c`, composed here for 0.2.4 | Sixteen-bar scores on six chip-sequencer voices (4-bit wavetable flute, bell, harp and pad, a triangle bass), a 3 kHz one-pole lowpass. No samples. `tests/test_music.c` lints the score and checks level, balance and determinism; `make music-bounce` renders WAVs to `build/music/`. |
 | `assets/graphics/atlases/ui-skin.png` | `tools/gen_art.py`, authored here | 8×4 cells of 8×8. Nine-slice frame for `kilix_ui_draw_panel`, sharing its eight-colour palette with the renderer so a cell and a drawn rectangle cannot drift. |
 | `assets/graphics/atlases/glyphs.png` | `tools/gen_art.py` | 8×2 cells of 16×16, sixteen glyphs. |
 | `assets/graphics/atlases/particles.png` | `tools/gen_art.py` | 8×2 cells of 32×32, sixteen particles. |

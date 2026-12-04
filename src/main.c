@@ -359,12 +359,11 @@ typedef struct pg_app {
     ki_td_soft_renderer renderer;
     kilix_game_audio audio;
     pg_render_result result;
-    uint32_t music_scene;
+    pg_music_player music;       /* which loop plays, and how loud */
     bool audio_open;
     pg_term_pads pads;           /* gamepads, polled by us: see pg_pad.h */
     chipseq seq;                 /* the music: a generator on the mixer */
     bool seq_open;
-    float music_gain;            /* last gain handed to the sequencer */
     int64_t last_advance_wall_s;
     uint64_t tick;
     bool store_open;
@@ -394,8 +393,7 @@ static bool app_start(kilix_game_host *host, void *user)
      * is silence, not an exit. */
     app->audio_open = audio_start(&app->audio, asset_root, false, error,
                                   sizeof error);
-    app->music_scene = (uint32_t)PG_MUSIC_SCENE_COUNT;
-    app->music_gain = -1.0f;
+    pg_music_player_init(&app->music);
     /* A pad only where there is a player: a headless run must not take
      * input from whatever happens to be plugged into the machine. */
     if (kilix_game_host_terminal(host) != NULL) {
@@ -405,8 +403,7 @@ static bool app_start(kilix_game_host *host, void *user)
      * thread through its generator hook. No mixer, no music, no error. */
     if (app->audio_open && kilix_game_audio_is_running(&app->audio)) {
         chipseq_options options;
-        chipseq_options_init(&options);
-        options.sample_rate = PG_AUDIO_SAMPLE_RATE;
+        pg_music_options(&options, PG_AUDIO_SAMPLE_RATE);
         if (chipseq_init(&app->seq, &options)) {
             app->seq_open = true;
             pcmmix_set_generator(&app->audio.mixer, chipseq_generator,
@@ -567,24 +564,14 @@ static bool app_step(kilix_game_host *host, void *user, double step_seconds)
         }
         app_apply_gains(app);
         scene = pg_shell_music(&app->shell);
-        if (scene != app->music_scene) {
-            app->music_scene = scene;
-            if (app->seq_open && pg_music_song(scene) != NULL) {
-                char error[96];
-                (void)chipseq_music_play(&app->seq, pg_music_song(scene),
-                                         true, error, sizeof error);
-            }
-        }
         if (app->seq_open) {
             float gain = PG_MUSIC_BASE_GAIN *
                          ((float)app->settings.master_gain_l /
                           (float)PG_LEVEL_MAX) *
                          ((float)app->settings.music_gain_l /
                           (float)PG_LEVEL_MAX);
-            if (gain != app->music_gain) {
-                app->music_gain = gain;
-                (void)chipseq_music_set_volume(&app->seq, gain);
-            }
+            pg_music_player_step(&app->music, &app->seq, scene, gain,
+                                 step_seconds);
         }
         kilix_game_audio_update(&app->audio, (float)step_seconds);
     }

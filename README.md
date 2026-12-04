@@ -56,7 +56,7 @@ itself, as an attract mode.
   rather than picking one and being confidently wrong.
 - **Feedback you can see and hear.** Water splashes, soil crumbles, a new leaf
   is announced, the plant sways in a breeze, dusk comes on gradually, and four
-  small chip-music loops follow the mood: day, night, dormancy, and trouble.
+  quiet chip-music loops follow the mood: day, night, dormancy, and trouble.
 - **Records.** Sessions, time played, waterings, leaves seen and your best
   score and stars on every commission are kept in your data directory.
 - **A backdrop you can swap or switch off.** "Auto" follows where the plant

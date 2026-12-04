@@ -96,7 +96,8 @@ ORIG_SELF     := ^Makefile:[0-9]+:ORIG_[A-Z_]+ +:=
         test-content \
         generated-check test-assets test-backgrounds test-art-review check-art-review-strict test-save \
         embed-guard check-release-tree originality art sfx check-sfx sanitize \
-        test-clang test-shared install uninstall release-gate dist clean screenshots
+        test-clang test-shared install uninstall release-gate dist clean screenshots \
+        music-bounce
 
 # The SFX bank and the three procedural atlases are build products (see
 # .gitignore). A fresh clone has neither, so `make` generates them: without
@@ -171,6 +172,15 @@ test: all test-cli test-unit test-noalloc test-headless test-render test-content
       test-assets test-backgrounds test-art-review test-save check-sfx \
       art-check \
       embed-guard originality test-originality check-release-tree
+
+# Render each music loop to build/music/<scene>.wav, at the game's engine
+# options and base gain, for listening (and for spectrograms). Not part of
+# `make test`: tests/test_music.c checks the same songs numerically.
+music-bounce: $(PG_LIB) $(APP_LIBS) | $(BUILD)/tests
+	@mkdir -p $(BUILD)/music
+	@$(CC) $(CPPFLAGS) $(CFLAGS) tools/music_bounce.c $(PG_LIB) $(APP_LIBS) \
+		$(LDLIBS) -o $(BUILD)/tests/music-bounce
+	@$(BUILD)/tests/music-bounce $(BUILD)/music
 
 test-cli: $(BIN)
 	@./$(BIN) --version >/dev/null

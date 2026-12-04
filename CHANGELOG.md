@@ -6,8 +6,28 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
 
+### Changed
+
+- **A new soundtrack.** The four mood loops are rewritten from scratch:
+  sixteen bars each instead of eight, slower (54 to 80 bpm), on soft
+  voices (a flute-like lead with a slow, shallow vibrato and a quiet echo,
+  plucked broken chords, a round bass, and a pad that glides between
+  chords) through a gentle lowpass. The 0.2.0 loops used a bright pulse
+  lead with a two-semitone vibrato over a running sixteenth-note arpeggio,
+  and play-testing called them poor. A growing day is in F major, night is
+  a lullaby in A minor, dormancy is a music box in C with a borrowed minor,
+  and trouble is E minor over a falling bass.
+- The four loops are mixed to within 1 dB of each other, and a change of
+  mood fades the old loop out before the next one starts instead of cutting
+  it off.
+- `make music-bounce` renders each loop to `build/music/<scene>.wav`.
+
 ### Fixed
 
+- After the first change of mood the music played about 12 dB too loud:
+  starting a loop resets the sequencer's volume to full, and the game only
+  re-sent its volume when the settings moved. It now re-sends it on every
+  start (`pg_music_player`, tested in `test_music`).
 - Starting in a terminal that is still opening its tab no longer fails:
   the graphics probe waits three seconds and runs once more when the
   reply comes late, so `kilix games play` reaches the title screen.
