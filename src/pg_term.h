@@ -28,27 +28,10 @@
 
 #include "pleb_plant_grower.h"
 
-#include "pg_pad.h"
-
 #include "kitty_input.h"
-#include "kitty_input_posix.h"
 #include "kitty_terminal_session.h"
 
 #include <stdbool.h>
-
-/* Gamepads, read straight from the kernel joystick interface. The game
- * host does not deliver them, so the standalone frontend polls them here
- * and feeds them through pg_pad, the same mapping the tests exercise. */
-typedef struct pg_term_pads {
-    kittyin_gamepads devices;
-    pg_pad map;
-    bool open;
-} pg_term_pads;
-
-void pg_term_pads_open(pg_term_pads *pads);
-/* Once per step, before the input is consumed. */
-void pg_term_pads_poll(pg_term_pads *pads, pg_input *in);
-void pg_term_pads_close(pg_term_pads *pads);
 
 /* Sample the wall clock, the boot clock, the boot id and the local offset.
  * The only place in the standalone build that reads a clock. */

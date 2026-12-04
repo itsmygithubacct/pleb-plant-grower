@@ -8,6 +8,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Gamepads come from the kilix host. The game no longer polls them itself.
+  The mapping is unchanged, including "Right confirms". A headless run
+  still ignores pads.
+- Music follows the master and music buses. The sequencer keeps the loop's
+  base level, and still re-sends that level after a loop starts, because
+  starting a loop resets it. What you hear at the sliders is the same.
+
 - **A new soundtrack.** The four mood loops are rewritten from scratch:
   sixteen bars each instead of eight, slower (54 to 80 bpm), on soft
   voices (a flute-like lead with a slow, shallow vibrato and a quiet echo,
@@ -104,7 +111,8 @@ The overhaul: from a simulation with a screen to a game.
   `test_plant_clip`. The content myth scan
   now covers the new screens' text.
 - An interface icon sheet and a greenhouse plate, model-generated and
-  recorded in `assets/PROVENANCE.md`, pending owner review.
+  recorded in `assets/PROVENANCE.md`. Accepted 2026-12-04, with the
+  re-composed bright-corner and kitchen-shelf plates.
 
 ### Changed
 
@@ -113,8 +121,7 @@ The overhaul: from a simulation with a screen to a game.
   heading.
 - Interface text folds typographic dashes, quotes and the ellipsis to ASCII,
   since the pixel font has no glyphs for them.
-- The mixer's sample rate is pinned, so the music generator always matches
-  it.
+- The music generator reads the mixer's sample rate instead of pinning it.
 - The render goldens were re-frozen (119 fixtures).
 
 ### Fixed
@@ -137,12 +144,6 @@ The overhaul: from a simulation with a screen to a game.
   placements), and fails if any sprite pixel leaves the stage. It measures
   through `pg_render_plant_extent`, which shares its placement code with
   the draw calls.
-
-### Known gaps
-
-- The icon sheet, the greenhouse plate and the two re-composed backdrops
-  await owner review, so `make release-gate` stops at the strict art review
-  until they are accepted.
 
 ## 0.1.0
 

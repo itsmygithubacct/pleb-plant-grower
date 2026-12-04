@@ -1,12 +1,10 @@
 /*
  * pg_pad — a gamepad, mapped onto the same pg_input the keyboard fills.
  *
- * The kilix game host delivers keys and the mouse but no gamepad events
- * (see .briefs/SDK-CHANGES.md in the working notes). kitty-input does
- * read pads, from the kernel joystick interface, so the standalone
- * frontend polls them itself (pg_term.c) and passes each event through
- * here. This file is the mapping alone. It is pure and has no device or
- * clock of its own, so it is in the core archive and is unit-tested.
+ * The kilix host delivers gamepad events to the standalone frontend,
+ * which passes each one through here. This file is the mapping alone.
+ * It is pure and has no device or clock of its own, so it is in the
+ * core archive and is unit-tested.
  *
  * The layout follows the common Linux joystick numbering for
  * twin-stick pads:

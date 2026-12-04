@@ -70,7 +70,8 @@ typedef struct pg_music_player {
 
 void pg_music_player_init(pg_music_player *player);
 
-/* One game step. `gain` is the loop's volume, base gain included. */
+/* One game step. `gain` is the sequencer's own level. Master and music
+ * volumes belong to the audio bus, which scales the generator. */
 void pg_music_player_step(pg_music_player *player, chipseq *seq,
                           uint32_t scene, float gain, double seconds);
 

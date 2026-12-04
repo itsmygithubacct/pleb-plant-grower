@@ -26,6 +26,7 @@
 #include "pg_save.h"
 #include "pg_sim.h"
 #include "pg_state.h"
+#include "pg_pad.h"
 #include "pg_term.h"
 #include "pg_time.h"
 #include "pg_ui.h"
@@ -38,6 +39,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 static void usage(void)
 {
@@ -196,7 +198,6 @@ static int cmd_render_test(int extra, char **args)
  * not fail to open because pulseaudio is not running.
  */
 #define PG_AUDIO_CUE_COUNT ((uint32_t)PG_AUDIO_KIND_COUNT)
-#define PG_AUDIO_SAMPLE_RATE 44100u
 
 static kilix_game_audio_cue_spec PG_CUE_SPECS[PG_AUDIO_KIND_COUNT];
 static char PG_CUE_PATHS[PG_AUDIO_KIND_COUNT][48];
@@ -238,9 +239,6 @@ static bool audio_start(kilix_game_audio *audio, const char *asset_root,
     options.start_mixer = !offline;
     options.require_mixer = false;
     options.mixer.offline = offline;
-    /* Pinned rather than defaulted: the music generator must run at exactly
-     * the mixer's rate, and pcm-mixer offers no way to read it back. */
-    options.mixer.sample_rate = PG_AUDIO_SAMPLE_RATE;
     return kilix_game_audio_init(audio, &options, error, error_size);
 }
 
@@ -361,14 +359,23 @@ typedef struct pg_app {
     pg_render_result result;
     pg_music_player music;       /* which loop plays, and how loud */
     bool audio_open;
-    pg_term_pads pads;           /* gamepads, polled by us: see pg_pad.h */
-    chipseq seq;                 /* the music: a generator on the mixer */
+    pg_pad pad;                  /* host gamepad events, mapped in pg_pad */
+    chipseq seq;                 /* the music: a generator on the music bus */
     bool seq_open;
     int64_t last_advance_wall_s;
     uint64_t tick;
     bool store_open;
     bool graphics_open;
 } pg_app;
+
+static void app_apply_gains(pg_app *app);
+
+static int64_t monotonic_ms(void)
+{
+    struct timespec now;
+    if (clock_gettime(CLOCK_MONOTONIC, &now) != 0) return 0;
+    return (int64_t)now.tv_sec * 1000 + (int64_t)(now.tv_nsec / 1000000);
+}
 
 static bool app_start(kilix_game_host *host, void *user)
 {
@@ -394,20 +401,22 @@ static bool app_start(kilix_game_host *host, void *user)
     app->audio_open = audio_start(&app->audio, asset_root, false, error,
                                   sizeof error);
     pg_music_player_init(&app->music);
-    /* A pad only where there is a player: a headless run must not take
-     * input from whatever happens to be plugged into the machine. */
-    if (kilix_game_host_terminal(host) != NULL) {
-        pg_term_pads_open(&app->pads);
-    }
-    /* Music is synthesized live by chip-sequencer, pulled by the mixer's
-     * thread through its generator hook. No mixer, no music, no error. */
+    pg_pad_init(&app->pad);
+    /* Music is synthesized live by chip-sequencer. The host mixer pulls it
+     * through the music bus, which applies master and music gain. No mixer,
+     * no music, no error. The rate is whatever the mixer started at. */
     if (app->audio_open && kilix_game_audio_is_running(&app->audio)) {
         chipseq_options options;
-        pg_music_options(&options, PG_AUDIO_SAMPLE_RATE);
-        if (chipseq_init(&app->seq, &options)) {
-            app->seq_open = true;
-            pcmmix_set_generator(&app->audio.mixer, chipseq_generator,
-                                 &app->seq);
+        uint32_t rate = pcmmix_sample_rate(&app->audio.mixer);
+        pg_music_options(&options, rate);
+        if (rate != 0u && chipseq_init(&app->seq, &options)) {
+            if (kilix_game_audio_set_generator(
+                    &app->audio, chipseq_generator, &app->seq,
+                    KILIX_GAME_AUDIO_BUS_MUSIC)) {
+                app->seq_open = true;
+            } else {
+                chipseq_shutdown(&app->seq);
+            }
         }
     }
     app->store_open = pg_store_open(&app->store, NULL);
@@ -419,6 +428,7 @@ static bool app_start(kilix_game_host *host, void *user)
         (void)pg_store_load(&app->state, &app->store, &recovered);
     }
     app->profile.sessions += 1u;
+    if (app->audio_open) app_apply_gains(app);
     pg_init(&app->greenhouse, 20261201u);
     pg_shell_init(&app->shell, &app->state, &app->greenhouse, &app->settings,
                   &app->profile, &app->graphics);
@@ -459,6 +469,16 @@ static void app_event(kilix_game_host *host, void *user,
     pg_term_translate(event, &app->input, &app->result.view,
                       terminal ? kittyts_origin_x(terminal) : 0,
                       terminal ? kittyts_origin_y(terminal) : 0);
+}
+
+static void app_gamepad(kilix_game_host *host, void *user,
+                        const kittyin_gamepad_event *event)
+{
+    pg_app *app = (pg_app *)user;
+
+    (void)host;
+    app->pad.layout = app->profile.pad_layout;
+    pg_pad_event(&app->pad, event, monotonic_ms(), &app->input);
 }
 
 static void app_apply_gains(pg_app *app)
@@ -517,8 +537,8 @@ static bool app_step(kilix_game_host *host, void *user, double step_seconds)
 {
     pg_app *app = (pg_app *)user;
 
-    app->pads.map.layout = app->profile.pad_layout;
-    pg_term_pads_poll(&app->pads, &app->input);
+    app->pad.layout = app->profile.pad_layout;
+    pg_pad_tick(&app->pad, monotonic_ms(), &app->input);
     pg_shell_step(&app->shell, &app->input, step_seconds);
     pg_term_input_reset(&app->input);
     if (app->shell.quit) {
@@ -566,13 +586,10 @@ static bool app_step(kilix_game_host *host, void *user, double step_seconds)
         app_apply_gains(app);
         scene = pg_shell_music(&app->shell);
         if (app->seq_open) {
-            float gain = PG_MUSIC_BASE_GAIN *
-                         ((float)app->settings.master_gain_l /
-                          (float)PG_LEVEL_MAX) *
-                         ((float)app->settings.music_gain_l /
-                          (float)PG_LEVEL_MAX);
-            pg_music_player_step(&app->music, &app->seq, scene, gain,
-                                 step_seconds);
+            /* Master and music are the bus. This is only the loop's own
+             * level, re-sent after each start because play resets it. */
+            pg_music_player_step(&app->music, &app->seq, scene,
+                                 PG_MUSIC_BASE_GAIN, step_seconds);
         }
         kilix_game_audio_update(&app->audio, (float)step_seconds);
     }
@@ -637,7 +654,6 @@ static void app_stop(kilix_game_host *host, void *user)
         chipseq_shutdown(&app->seq);
         app->seq_open = false;
     }
-    pg_term_pads_close(&app->pads);
     if (app->graphics_open) {
         pg_graphics_shutdown(&app->graphics);
     }
@@ -1064,10 +1080,13 @@ static int run_game(bool headless, uint64_t max_frames)
     options.idle_sleep_ns = 2 * 1000 * 1000;
     options.headless = headless;
     options.max_frames = max_frames;
+    /* Headless never reads a pad: the host ignores this flag there too. */
+    options.gamepads = !headless;
 
     memset(&callbacks, 0, sizeof callbacks);
     callbacks.start = app_start;
     callbacks.event = app_event;
+    callbacks.gamepad = app_gamepad;
     callbacks.step = app_step;
     callbacks.render = app_render;
     callbacks.stop = app_stop;

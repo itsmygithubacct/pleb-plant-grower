@@ -89,9 +89,9 @@
     {
       "path": "backgrounds/bright-corner/bright-corner.png",
       "sha256": "c40f0049dad1302af7c16617aeeafd522c786435e8ecb857de3e94c720e43c17",
-      "verdict": "pending",
-      "reviewed": "2026-12-01",
-      "note": "the light corner of a room, re-composed on 2026-12-01 with the counter lowered from 0.70 to 0.80 of the height. The old shelf lifted the plant until the canopy went off the top of the frame at every stage. The same room, wall, hook, towel, books and cloth; the towel and the cord run off the top edge as before. Edited by the image tool from the accepted plate, reviewed by the agent: no text, no plants, no floating items. Centre-fit to exactly 1920x1080 by prepare_plate.py. PENDING the owner's review"
+      "verdict": "accept",
+      "reviewed": "2026-12-04",
+      "note": "the light corner of a room, re-composed on 2026-12-01 with the counter lowered from 0.70 to 0.80 of the height. The old shelf lifted the plant until the canopy went off the top of the frame at every stage. The same room, wall, hook, towel, books and cloth; the towel and the cord run off the top edge as before. Edited by the image tool from the accepted plate, reviewed by the agent: no text, no plants, no floating items. Centre-fit to exactly 1920x1080 by prepare_plate.py. Accepted 2026-12-04: an agent reviewed the full plate at the operator's request. No text, watermark, logo or stray object; the towel and the cord meet the top edge and the hook is mounted on the wall; the counter is at 0.81 of the height. In the game, --shot and a stage-3 render of all four species show the plant standing on the counter, and the clip test puts the highest plant pixel at y=22 of 270. The sha256 is unchanged."
     },
     {
       "path": "backgrounds/study-desk/study-desk.png",
@@ -110,9 +110,9 @@
     {
       "path": "backgrounds/kitchen-shelf/kitchen-shelf.png",
       "sha256": "c21c46fe55901e4de8e777d28f568d52203773c2eab332178f24b0db80f0f79f",
-      "verdict": "pending",
-      "reviewed": "2026-12-01",
-      "note": "the kitchen shelf, re-composed on 2026-12-01 with the counter lowered from 0.70 to 0.80 of the height, because the old counter lifted the tallest plants a few pixels off the top of the frame. The same panelling, window, hooks, shelves and crockery, moved down with the counter. Edited by the image tool from the accepted plate, reviewed by the agent: no text, no plants. Centre-fit to exactly 1920x1080 by prepare_plate.py. PENDING the owner's review"
+      "verdict": "accept",
+      "reviewed": "2026-12-04",
+      "note": "the kitchen shelf, re-composed on 2026-12-01 with the counter lowered from 0.70 to 0.80 of the height, because the old counter lifted the tallest plants a few pixels off the top of the frame. The same panelling, window, hooks, shelves and crockery, moved down with the counter. Edited by the image tool from the accepted plate, reviewed by the agent: no text, no plants. Centre-fit to exactly 1920x1080 by prepare_plate.py. Accepted 2026-12-04: an agent reviewed the full plate at the operator's request. No text, watermark, logo or floating object; crockery sits on shelves or hangs from the rail. In the game, --shot and a stage-3 render of all four species keep the canopy inside the frame. The clip test puts the highest plant pixel at y=18 of 270, and the tallest snake-plant leaf in the 960x540 frame starts at y=82. The sha256 is unchanged."
     },
     {
       "path": "backgrounds/steamy-bath/steamy-bath.png",
@@ -145,16 +145,16 @@
     {
       "path": "atlases/icons.png",
       "sha256": "280c5c6cc321340292cce5c98a4c0e23c29e16b9349b82d0179e51865b43b452",
-      "verdict": "pending",
-      "reviewed": "2026-12-01",
-      "note": "interface emblem sheet for the 0.2 menus and HUD; agent-reviewed (16 cells, order matches pg_icon_id, chroma clean, no text); awaiting the owner"
+      "verdict": "accept",
+      "reviewed": "2026-12-04",
+      "note": "interface emblem sheet for the 0.2 menus and HUD. Accepted 2026-12-04: an agent reviewed the full 256x256 sheet at the operator's request. Sixteen cells in pg_icon_id order, each padded off the cell edge, alpha only 0 or 255, no text and no logo. The same emblems draw in the HUD in --shot frames. Colour density matches the accepted tools and decals sheets. The sha256 is unchanged."
     },
     {
       "path": "backgrounds/greenhouse/greenhouse.png",
       "sha256": "4584e4f972ddf80ab85db6c9caf37525d535719c9db35f58490ca82f0bf20652",
-      "verdict": "pending",
-      "reviewed": "2026-12-01",
-      "note": "glasshouse bench plate for the 0.2 Greenhouse mode; agent-reviewed (empty left third for the pot, bench at the surface line, no text or marks); awaiting the owner"
+      "verdict": "accept",
+      "reviewed": "2026-12-04",
+      "note": "glasshouse bench plate for the 0.2 Greenhouse mode. Accepted 2026-12-04: an agent reviewed the full 1920x1080 plate at the operator's request. The left of the bench is clear for the pot, the stacked pots, hose and trowel sit on the right, and the plate has no text, watermark or logo. In the game the specimen stands on the bench, in --shot and in a stage-3 render, and the clip test puts the highest plant pixel at y=28 of 270. The sha256 is unchanged."
     }
   ]
 }

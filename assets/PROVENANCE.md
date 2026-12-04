@@ -80,10 +80,10 @@ carries its sha256 and a verdict.
 | `atlases/spathe.png` | `source/spathe-chroma.png` | 0.1 |
 | `atlases/vines.png` | `source/vines-chroma.png` | 0.1 |
 | `bitmaps/title.png` | `source/title-chroma.png` | 0.1 (first shown on screen in 0.2) |
-| `backgrounds/<scene>/<scene>.png`, six scenes | `source/background-<scene>.png` | 0.1 (bright-corner and kitchen-shelf re-composed in 0.2, pending) |
+| `backgrounds/<scene>/<scene>.png`, six scenes | `source/background-<scene>.png` | 0.1 (bright-corner and kitchen-shelf re-composed in 0.2, accepted 2026-12-04) |
 | `backgrounds/<scene>/<scene>-front.png`, three scenes | `source/<scene>-front-chroma.png` | 0.1 |
-| `atlases/icons.png`: interface emblems (stars, lock, sun, moon and others) | `source/icons-chroma.png` | 0.2, pending |
-| `backgrounds/greenhouse/greenhouse.png`: the Greenhouse-mode bench | `source/background-greenhouse.png` | 0.2, pending |
+| `atlases/icons.png`: interface emblems (stars, lock, sun, moon and others) | `source/icons-chroma.png` | 0.2, accepted 2026-12-04 |
+| `backgrounds/greenhouse/greenhouse.png`: the Greenhouse-mode bench | `source/background-greenhouse.png` | 0.2, accepted 2026-12-04 |
 
 ### Edits made after generation
 
