@@ -103,10 +103,18 @@ static bool test_winnable_and_losable(void)
                      (unsigned)neglect.stars, (unsigned)neglect.care_score,
                      (unsigned)neglect.score);
         if (neglect.stars == 0u) lost_to_neglect += 1u;
+        /* Until 0.2.4 the cachepot commission was the easiest star in the
+         * game, won by doing nothing at all. Its roots now start the run
+         * already past the peace lily's soggy tolerance, so leaving the
+         * liner in the trap rots them. */
+        if (strcmp(c->id, "no-hole") == 0) {
+            CHECK(neglect.stars == 0u);
+            CHECK(neglect.end == (uint8_t)PG_RUN_TIME_UP);
+        }
     }
     (void)printf("  neglect lost %u of %u commissions\n", lost_to_neglect,
                  (unsigned)PG_COMMISSION_COUNT);
-    CHECK(lost_to_neglect * 2u >= (unsigned)PG_COMMISSION_COUNT);
+    CHECK(lost_to_neglect >= 6u);
     return true;
 }
 

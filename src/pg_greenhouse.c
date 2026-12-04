@@ -39,7 +39,7 @@ static const pg_commission PG_COMMISSIONS[PG_COMMISSION_COUNT] = {
         "Friday. Keep it happy until then.",
         "Check the soil before you water. Lifting the pot tells you the rest.",
         PG_SPECIES_POTHOS, PG_POT_NURSERY, PG_SPOT_ONE_METRE,
-        5u, 9u, 6u, PG_GOAL_SURVIVE, 0u, 1u, 2600u, 3000u, 9500u
+        5u, 9u, 6u, PG_GOAL_SURVIVE, 0u, 1u, 2600u, 3000u, 9500u, 0u
     },
     {
         "leave-it-be", "Leave it be",
@@ -47,7 +47,7 @@ static const pg_commission PG_COMMISSIONS[PG_COMMISSION_COUNT] = {
         "collect it in a week. Mostly, it needs you not to help.",
         "A succulent leaf holds water for weeks. Wet soil is the danger here.",
         PG_SPECIES_SNAKE, PG_POT_NURSERY, PG_SPOT_ONE_METRE,
-        6u, 10u, 7u, PG_GOAL_SURVIVE, 0u, 1u, 3000u, 8600u, 9500u
+        6u, 10u, 7u, PG_GOAL_SURVIVE, 0u, 1u, 3000u, 8600u, 9500u, 0u
     },
     {
         "the-collapse", "The collapse",
@@ -56,7 +56,7 @@ static const pg_commission PG_COMMISSIONS[PG_COMMISSION_COUNT] = {
         "A collapsed peace lily is thirsty, not finished. Water it right "
         "through, then let it be.",
         PG_SPECIES_PEACE_LILY, PG_POT_NURSERY, PG_SPOT_ONE_METRE,
-        6u, 8u, 3u, PG_GOAL_RECOVER, 0u, 2u, 9000u, 600u, 2500u
+        6u, 8u, 3u, PG_GOAL_RECOVER, 0u, 2u, 9000u, 600u, 2500u, 0u
     },
     {
         "a-new-leaf", "A new leaf",
@@ -64,16 +64,17 @@ static const pg_commission PG_COMMISSIONS[PG_COMMISSION_COUNT] = {
         "Clay dries from the sides as well as the top. Bright, indirect light "
         "is what pays for a leaf.",
         PG_SPECIES_POTHOS, PG_POT_TERRACOTTA, PG_SPOT_ONE_METRE,
-        6u, 9u, 8u, PG_GOAL_LEAVES, 1u, 2u, 10150u, 3000u, 9500u
+        6u, 9u, 8u, PG_GOAL_LEAVES, 1u, 2u, 10150u, 3000u, 9500u, 0u
     },
     {
         "no-hole", "No hole at the bottom",
-        "A peace lily in a lovely pot with no hole in it, and a client who "
-        "will not hear of changing the pot. Water it without drowning it.",
-        "The plastic liner lifts out of the sleeve. Water it out there, let "
-        "it drain, then put it back.",
+        "A peace lily that has stood for days in a lovely pot with no hole "
+        "in it, its roots in the water at the bottom. The client will not "
+        "hear of changing the pot.",
+        "The plastic liner lifts out of the sleeve. Leave it out to drain "
+        "and water it out there; back in the sleeve, a day at most.",
         PG_SPECIES_PEACE_LILY, PG_POT_CACHEPOT, PG_SPOT_ONE_METRE,
-        5u, 9u, 6u, PG_GOAL_SURVIVE, 0u, 2u, 8200u, 2500u, 9500u
+        5u, 9u, 6u, PG_GOAL_SURVIVE, 0u, 2u, 8200u, 2500u, 9500u, 110u
     },
     {
         "radiator", "Over the radiator",
@@ -82,7 +83,7 @@ static const pg_commission PG_COMMISSIONS[PG_COMMISSION_COUNT] = {
         "Dry, warm air crisps calathea edges. A better spot does more than "
         "any amount of misting.",
         PG_SPECIES_CALATHEA, PG_POT_GLAZED, PG_SPOT_RADIATOR_SHELF,
-        1u, 9u, 8u, PG_GOAL_SURVIVE, 0u, 1u, 4000u, 4500u, 9000u
+        1u, 9u, 8u, PG_GOAL_SURVIVE, 0u, 1u, 4000u, 4500u, 9000u, 0u
     },
     {
         "specimen", "Towards a specimen",
@@ -91,7 +92,7 @@ static const pg_commission PG_COMMISSIONS[PG_COMMISSION_COUNT] = {
         "Growth is light, water and food in balance, and none of them in "
         "excess.",
         PG_SPECIES_POTHOS, PG_POT_GLAZED, PG_SPOT_ONE_METRE,
-        7u, 9u, 10u, PG_GOAL_STAGE, PG_STAGE_MATURE, 1u, 7550u, 3500u, 9500u
+        7u, 9u, 10u, PG_GOAL_STAGE, PG_STAGE_MATURE, 1u, 7550u, 3500u, 9500u, 0u
     },
     {
         "first-flower", "First flower",
@@ -100,7 +101,7 @@ static const pg_commission PG_COMMISSIONS[PG_COMMISSION_COUNT] = {
         "A spathe is never promised: keep the light good and the roots "
         "sound, and give it a week.",
         PG_SPECIES_PEACE_LILY, PG_POT_GLAZED, PG_SPOT_SILL_SOUTH,
-        6u, 9u, 9u, PG_GOAL_SPATHE, 0u, 2u, 12000u, 7000u, 9500u
+        6u, 9u, 9u, PG_GOAL_SPATHE, 0u, 2u, 12000u, 7000u, 9500u, 0u
     }
 };
 
@@ -186,6 +187,11 @@ void pg_run_start(pg_run *run, pg_state *state, uint8_t commission,
     plant->moisture_bottom = c->start_moisture;
     plant->turgor = c->start_turgor;
     plant->shock = 0u;
+    /* Four care ticks an hour. Past the species' tolerance the roots are
+     * already rotting, and they keep on rotting while the liner stays in a
+     * pot with no hole: since 0.2.4 that is what makes "No hole at the
+     * bottom" a commission that doing nothing loses. */
+    plant->soggy_ticks = (uint32_t)c->start_soggy_hours * 4u;
     plant->life_state = (uint8_t)PG_LIFE_ACTIVE;
     /* The structure those points would have grown, so that nothing appears
      * on the first frame that the player did not earn. */

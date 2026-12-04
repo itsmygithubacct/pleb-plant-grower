@@ -26,6 +26,18 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   is kept in the profile, which moves to v2; a v1 profile still loads,
   with the standard layout.
 
+- **"No hole at the bottom" can no longer be won by doing nothing.** It was
+  the easiest star in the game: the cachepot kept the peace lily wet for
+  the whole run and its soggy-hours tolerance outlasted the deadline. The
+  plant now arrives having stood in the trap for days (110 soggy hours,
+  past its 96), so a liner left in the sleeve rots and the run is lost.
+  Lifting the liner out, letting it drain and watering it out there wins
+  it. The brief and the hint say so.
+- The autopilot (the attract mode and the commission tests' caretaker)
+  lifts a liner out of a pot with no hole as soon as it finds one there,
+  puts it back only after a day out once lifting it says the bottom has
+  drained, and no longer waters a pot whose bottom is still sodden.
+
 ### Fixed
 
 - After the first change of mood the music played about 12 dB too loud:

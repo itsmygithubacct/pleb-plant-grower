@@ -68,6 +68,7 @@ typedef struct pg_commission {
     uint32_t start_points;    /* growth points at the start                  */
     uint16_t start_moisture;  /* moisture_top and _bottom at the start       */
     uint16_t start_turgor;
+    uint16_t start_soggy_hours; /* hours its roots have already stood wet    */
 } pg_commission;
 
 /* One commission being played. Plain data, so the shell holds it by value. */

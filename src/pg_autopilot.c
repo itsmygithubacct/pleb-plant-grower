@@ -72,11 +72,27 @@ bool pg_autopilot_choose(pg_autopilot *pilot, const pg_state *state,
         return pick(verb, param, PG_VERB_EMPTY_SAUCER);
     }
 
-    /* Back into the sleeve once the liner has drained. */
+    /* Back into the sleeve once the liner has had a day out and lifting it
+     * says the bottom is no longer sodden. */
     if (pilot->sleeve_out && pot != NULL && pot->is_sleeve_liner &&
-        now >= plant->last_drained_care_s + PG_AP_HOUR) {
+        now >= plant->last_drained_care_s + PG_AP_HOUR &&
+        now >= pilot->sleeve_out_care_s + PG_AP_DAY &&
+        plant->moisture_bottom < pg_content_saturation_level()) {
         pilot->sleeve_out = false;
+        pilot->sleeve_returned = true;
+        pilot->sleeve_back_care_s = now;
         return pick(verb, param, PG_VERB_SLEEVE_RETURN);
+    }
+
+    /* A liner in a pot with no hole stands in the water at the bottom. One
+     * found there has been standing for who knows how long, so out it comes
+     * at once; one it put back itself comes out again after a day. */
+    if (pot != NULL && !pot->has_drainage && pot->is_sleeve_capable &&
+        (!pilot->sleeve_returned ||
+         now >= pilot->sleeve_back_care_s + PG_AP_DAY)) {
+        pilot->sleeve_out = true;
+        pilot->sleeve_out_care_s = now;
+        return pick(verb, param, PG_VERB_SLEEVE_LIFT);
     }
 
     /* Look before acting. A person checks a few times a day, not every
@@ -86,10 +102,13 @@ bool pg_autopilot_choose(pg_autopilot *pilot, const pg_state *state,
         return pick(verb, param, PG_VERB_CHECK_SOIL);
     }
 
-    /* Water when the top 2 cm says so, and only then. */
-    if (plant->moisture_top < threshold) {
+    /* Water when the top 2 cm says so, and only then -- unless lifting the
+     * pot says the bottom is still sodden, which a dry top can hide. */
+    if (plant->moisture_top < threshold &&
+        plant->moisture_bottom < pg_content_saturation_level()) {
         if (pot != NULL && !pot->has_drainage && pot->is_sleeve_capable) {
             pilot->sleeve_out = true;
+            pilot->sleeve_out_care_s = now;
             return pick(verb, param, PG_VERB_SLEEVE_LIFT);
         }
         if (allowed(state, PG_VERB_WATER_THOROUGHLY)) {

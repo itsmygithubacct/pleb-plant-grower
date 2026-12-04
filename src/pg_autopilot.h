@@ -8,7 +8,9 @@
  * nothing. And it is the plainest statement in the code of what "good care"
  * means here: check first, water when the soil says so, empty the saucer,
  * feed lightly in season, keep the leaves clean and turned, and deal with
- * pests when they appear.
+ * pests when they appear. A pot with no hole holds water at the bottom for
+ * as long as the liner sits in it, so it lifts the liner out as soon as it
+ * finds one there, and after that puts it back for a day at most.
  *
  * It never takes an action the rules warn against, and it never reads
  * anything a player could not see.
@@ -28,8 +30,11 @@ typedef struct pg_autopilot {
     uint64_t last_rotate_care_s;
     uint64_t last_wipe_care_s;
     uint64_t last_feed_care_s;
+    uint64_t sleeve_out_care_s;    /* when it last lifted the liner out */
+    uint64_t sleeve_back_care_s;   /* when it last put the liner back */
     bool watered_since_drain;      /* a thorough water fills the saucer */
     bool sleeve_out;
+    bool sleeve_returned;          /* it has put a liner back at least once */
 } pg_autopilot;
 
 void pg_autopilot_init(pg_autopilot *pilot);
