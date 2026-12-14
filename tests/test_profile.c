@@ -141,6 +141,7 @@ static int remove_entry(const char *path, const struct stat *info, int flag,
 static bool test_store(void)
 {
     char template[] = "/tmp/pg-profile-XXXXXX";
+    char link[sizeof template + sizeof "/share"];
     char *directory = mkdtemp(template);
     pg_store *store;
     pg_profile in;
@@ -149,6 +150,10 @@ static bool test_store(void)
     bool ok = true;
 
     CHECK(directory != NULL);
+    CHECK(unsetenv("PLEB_PLANT_CONFIG_HOME") == 0);
+    (void)snprintf(link, sizeof link, "%s/share", directory);
+    CHECK(symlink(".", link) == 0);
+    CHECK(setenv("XDG_DATA_HOME", link, 1) == 0);
     store = (pg_store *)calloc(1u, sizeof *store);
     CHECK(store != NULL);
     pg_profile_defaults(&defaults);
@@ -164,6 +169,25 @@ static bool test_store(void)
                !pg_profile_load(&out, store) ||
                memcmp(&in, &out, sizeof in) != 0)) ok = false;
     pg_store_close(store);
+
+    /* Launch through the linked XDG root, change the saved profile, then
+     * check that the embedding host sees the same record after reopening. */
+    if (ok && pg_store_open(store, NULL)) {
+        if (!pg_profile_load(&out, store) ||
+            memcmp(&out, &in, sizeof in) != 0) ok = false;
+        in.sessions += 1u;
+        if (!pg_profile_save(&in, store)) ok = false;
+        pg_store_close(store);
+    } else {
+        ok = false;
+    }
+    if (ok && pg_store_open(store, directory)) {
+        if (!pg_profile_load(&out, store) ||
+            memcmp(&out, &in, sizeof in) != 0) ok = false;
+        pg_store_close(store);
+    } else {
+        ok = false;
+    }
     /* A store that never opened still hands back defaults, and refuses to
      * save. */
     memset(store, 0, sizeof *store);

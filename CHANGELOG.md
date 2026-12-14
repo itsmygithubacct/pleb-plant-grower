@@ -47,6 +47,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Saves work when `~/.local/share` is a symlink. The profile test
+  reopens the same record through both the linked data home and the
+  directory used by an embedding game.
 - After the first change of mood the music played about 12 dB too loud:
   starting a loop resets the sequencer's volume to full, and the game only
   re-sent its volume when the settings moved. It now re-sends it on every

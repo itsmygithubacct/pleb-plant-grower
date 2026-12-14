@@ -168,6 +168,10 @@ $(BIN): $(BUILD)/obj/main.o $(BUILD)/obj/pg_term.o $(BUILD)/obj/pg_render_test.o
 		$(BUILD)/obj/pg_render_test.o \
 		$(CORE_OBJ) $(VENDOR_OBJ) $(APP_LIBS) $(KILIX_GAME_KIT_TEST_LIB) $(LDLIBS)
 
+# Test binaries create and mutate profiles. Keep their scratch roots
+# independent of the player's explicit save directory.
+unexport PLEB_PLANT_CONFIG_HOME
+
 test: all test-cli test-unit test-noalloc test-headless test-render test-content \
       test-assets test-backgrounds test-art-review test-save check-sfx \
       art-check \
