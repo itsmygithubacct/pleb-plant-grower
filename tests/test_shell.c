@@ -145,6 +145,14 @@ static bool test_title_routes(void)
         frame(in);
     }
     CHECK(SHELL.quit);
+    setup();
+    pg_shell_open_home(&SHELL);
+    SHELL.played_seconds = 3.5f;
+    uint32_t before = PROFILE.seconds_played;
+    pg_shell_request_quit(&SHELL);
+    pg_shell_request_quit(&SHELL);
+    CHECK(SHELL.quit && SHELL.profile_dirty);
+    CHECK(PROFILE.seconds_played == before + 3u);
     return true;
 }
 

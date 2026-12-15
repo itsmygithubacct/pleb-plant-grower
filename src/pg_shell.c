@@ -134,6 +134,13 @@ static void fold_play_time(pg_shell *shell)
     }
 }
 
+void pg_shell_request_quit(pg_shell *shell)
+{
+    if (shell == NULL) return;
+    fold_play_time(shell);
+    shell->quit = true;
+}
+
 static void go(pg_shell *shell, uint8_t screen)
 {
     if (screen >= (uint8_t)PG_SHELL_SCREEN_COUNT) return;
@@ -335,7 +342,7 @@ static void step_title(pg_shell *shell, const pg_input *in)
         pg_audio_push(shell->home, (uint8_t)PG_AUDIO_UI_MOVE, 0.5f, 1.0f);
     }
     if (in->quit) {
-        shell->quit = true;
+        pg_shell_request_quit(shell);
         return;
     }
     if (!menu_chosen(&TITLE_BOX, &shell->title_menu, in)) {
@@ -353,7 +360,7 @@ static void step_title(pg_shell *shell, const pg_input *in)
             go(shell, (uint8_t)PG_SHELL_SETTINGS); break;
     case 4: shell->back = (uint8_t)PG_SHELL_TITLE;
             go(shell, (uint8_t)PG_SHELL_HELP); break;
-    default: shell->quit = true; break;
+    default: pg_shell_request_quit(shell); break;
     }
 }
 
@@ -532,7 +539,7 @@ static void step_pause(pg_shell *shell, const pg_input *in)
             go(shell, (uint8_t)PG_SHELL_TITLE);
         }
         break;
-    default: shell->quit = true; break;
+    default: pg_shell_request_quit(shell); break;
     }
 }
 
@@ -628,7 +635,6 @@ void pg_shell_step(pg_shell *shell, const pg_input *in, double seconds)
     if (shell->screen != (uint8_t)PG_SHELL_HOME) {
         pg_fx_step(&shell->home->fx, (float)seconds);
     }
-    if (shell->quit) fold_play_time(shell);
 }
 
 /* ---- queries -------------------------------------------------------------- */

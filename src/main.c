@@ -466,6 +466,11 @@ static void app_event(kilix_game_host *host, void *user,
     pg_app *app = (pg_app *)user;
     kittyts_session *terminal = kilix_game_host_terminal(host);
 
+    if (event->kind == KITTYIN_EVENT_KEY && kittyts_is_interrupt(&event->data.key)) {
+        pg_shell_request_quit(&app->shell);
+        kilix_game_host_request_stop(host);
+        return;
+    }
     pg_term_translate(event, &app->input, &app->result.view,
                       terminal ? kittyts_origin_x(terminal) : 0,
                       terminal ? kittyts_origin_y(terminal) : 0);

@@ -96,6 +96,9 @@ void pg_shell_init(pg_shell *shell, pg_state *home, pg_state *greenhouse,
  * what PLEB_PLANT_SKIP_TITLE asks for). */
 void pg_shell_open_home(pg_shell *shell);
 
+/* End play and account for the current session before the host saves. */
+void pg_shell_request_quit(pg_shell *shell);
+
 /* One 60 Hz frame: route the input, advance whatever is being played. */
 void pg_shell_step(pg_shell *shell, const pg_input *in, double seconds);
 
