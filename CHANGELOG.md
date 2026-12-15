@@ -47,6 +47,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Large updates to the greenhouse now reach the displayed image when
+  the terminal receives an edit in several pieces.
 - Normal exits no longer send redundant frame resets to Kitty. An
   interrupted frame still triggers terminal recovery.
 - Saves work when `~/.local/share` is a symlink. The profile test
