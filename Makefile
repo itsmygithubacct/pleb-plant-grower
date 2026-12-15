@@ -172,7 +172,7 @@ $(BIN): $(BUILD)/obj/main.o $(BUILD)/obj/pg_term.o $(BUILD)/obj/pg_render_test.o
 # independent of the player's explicit save directory.
 unexport PLEB_PLANT_CONFIG_HOME
 
-test: all test-cli test-unit test-noalloc test-headless test-render test-content \
+test: all test-cli test-keys test-unit test-noalloc test-headless test-render test-content \
       test-assets test-backgrounds test-art-review test-save check-sfx \
       art-check \
       embed-guard originality test-originality check-release-tree
@@ -194,6 +194,11 @@ test-cli: $(BIN)
 	./$(BIN) --no-such-flag >/dev/null 2>&1; \
 	test $$? -eq 2 || { echo "bad argument must exit 2" >&2; exit 1; }
 	@echo "test-cli: PASS"
+
+.PHONY: test-keys
+test-keys: $(BUILD)/obj/pg_term.o $(PG_LIB) $(APP_LIBS) | $(BUILD)/tests
+	@$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) tests/keys.c $^ $(LDLIBS) -o $(BUILD)/tests/keys
+	@$(BUILD)/tests/keys
 
 test-unit: $(PG_LIB) $(APP_LIBS) | $(BUILD)/tests
 	@set -e; found=0; \
@@ -350,7 +355,7 @@ sanitize:
 	ASAN_OPTIONS=abort_on_error=1:halt_on_error=1:detect_leaks=1 \
 	UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 \
 	$(MAKE) CFLAGS="$(SANITIZE_CFLAGS)" LDFLAGS="$(SANITIZE_LDFLAGS)" \
-	        test-cli test-headless test-unit test-save test-render test-embed
+	        test-cli test-keys test-headless test-unit test-save test-render test-embed
 	@# Leave no instrumented objects behind: they do not depend on CFLAGS,
 	@# so the next plain `make` would link them and fail.
 	$(MAKE) clean

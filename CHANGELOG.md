@@ -8,6 +8,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Esc opens the pause menu at the plant and resumes on a fresh press.
+  Ctrl+C leaves the window open without checking the soil. Choose Quit or
+  press Q on the title screen to leave.
 - Gamepads come from the kilix host. The game no longer polls them itself.
   The mapping is unchanged, including "Right confirms". A headless run
   still ignores pads.

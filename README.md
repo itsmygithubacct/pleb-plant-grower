@@ -121,7 +121,8 @@ it does.
 | `Tab` | Everything you can do, with what each verb does and whether it is wise now |
 | `k` / `j` | Calendar / journal |
 | `h` | Help |
-| `Esc`, `q` | Pause: settings, help, back to the title |
+| `Esc`, `q` | Pause at the plant, or go back one panel. Esc resumes from pause. |
+| Quit | Choose Quit or press Q on the title screen. Ctrl+C keeps the game open. |
 | arrows, Enter, Space | Navigate, confirm |
 | PgUp / PgDn, wheel | Scroll a list |
 

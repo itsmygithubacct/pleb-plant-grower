@@ -147,8 +147,12 @@ void pg_term_translate(const kittyin_event *event, pg_input *in,
         return;
     }
     if (event->kind != KITTYIN_EVENT_KEY) return;
-    /* A release is not a keystroke. Repeats are: holding an arrow scrolls. */
-    if (event->data.key.action == KITTYKB_ACTION_RELEASE) return;
+    /* Ignore Ctrl+C before matching the plain C shortcut for soil checks.
+     * Arrows repeat, but holding Escape must not reopen a dismissed menu. */
+    if (event->data.key.action == KITTYKB_ACTION_RELEASE ||
+        kittyts_is_interrupt(&event->data.key) ||
+        (event->data.key.action == KITTYKB_ACTION_REPEAT &&
+         event->data.key.key == KITTYKB_KEY_ESCAPE)) return;
     in->any_key = true;
 
     /* The eleven verb shortcuts of D-087. Every other verb is reached through

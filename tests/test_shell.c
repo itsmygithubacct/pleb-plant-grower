@@ -108,6 +108,8 @@ static bool test_title_routes(void)
 {
     setup();
     CHECK(SHELL.screen == PG_SHELL_TITLE);
+    press_cancel();
+    CHECK(SHELL.screen == PG_SHELL_TITLE && !SHELL.quit);
     /* Tend your plant. */
     press_confirm();
     CHECK(SHELL.screen == PG_SHELL_HOME);
